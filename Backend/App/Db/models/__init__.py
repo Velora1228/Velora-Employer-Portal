@@ -1,0 +1,35 @@
+"""Import all models so they register on Base.metadata."""
+from App.Db.models.audit import AccessAudit, AuditLog
+from App.Db.models.company import Company, ModelVersion
+from App.Db.models.employee import (
+    Employee,
+    EmployeeMonitorAttributes,
+    EmploymentHistoryEvent,
+)
+from App.Db.models.financial import ConsentRecord, FinancialObligation
+from App.Db.models.policy import PolicyRules
+from App.Db.models.request import (
+    Recommendation,
+    RecommendationFeatures,
+    RepaymentRecord,
+    SalaryAdvanceRequest,
+)
+from App.Db.models.user import User
+
+__all__ = [
+    "AccessAudit",
+    "AuditLog",
+    "Company",
+    "ModelVersion",
+    "Employee",
+    "EmployeeMonitorAttributes",
+    "EmploymentHistoryEvent",
+    "ConsentRecord",
+    "FinancialObligation",
+    "PolicyRules",
+    "Recommendation",
+    "RecommendationFeatures",
+    "RepaymentRecord",
+    "SalaryAdvanceRequest",
+    "User",
+]

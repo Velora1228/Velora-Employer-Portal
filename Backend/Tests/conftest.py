@@ -1,0 +1,133 @@
+"""Test fixtures for the M1 data layer.
+
+These tests exercise real PostgreSQL behavior (RLS, triggers) and therefore need
+a live, throwaway Postgres database. Point VELORA_DATABASE_URL /
+VELORA_MIGRATE_DATABASE_URL at a disposable DB. If no DB is reachable the whole
+suite is skipped rather than failing, so `pytest` is safe to run anywhere.
+
+Setup:
+    psql -f Infra/provision_roles.sql          # once, as superuser
+    export VELORA_DATABASE_URL=...             # velora_app role
+    export VELORA_MIGRATE_DATABASE_URL=...     # velora_migrate role
+    pytest
+"""
+import contextlib
+import os
+import sys
+import uuid
+
+import pytest
+from sqlalchemy import create_engine, text
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from App.Core.config import settings  # noqa: E402
+
+# Tables truncated between tests (children first is unnecessary with CASCADE).
+_RESET_TABLES = "companies"
+
+
+@pytest.fixture(scope="session")
+def migrate_engine():
+    engine = create_engine(settings.migrate_database_url, future=True)
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip("No Postgres reachable for migrate role: %s" % exc)
+    return engine
+
+
+@pytest.fixture(scope="session")
+def app_engine():
+    engine = create_engine(settings.database_url, future=True)
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip("No Postgres reachable for app role: %s" % exc)
+    return engine
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _migrated(migrate_engine):
+    """Bring the schema to head once for the test session."""
+    from alembic import command
+    from alembic.config import Config
+
+    ini = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "alembic.ini"))
+    cfg = Config(ini)
+    cfg.set_main_option(
+        "script_location",
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Alembic")),
+    )
+    command.upgrade(cfg, "head")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _clean(migrate_engine, _migrated):
+    """Reset tenant data before each test (migrate role bypasses RLS)."""
+    with migrate_engine.begin() as conn:
+        conn.execute(text("TRUNCATE %s RESTART IDENTITY CASCADE" % _RESET_TABLES))
+    yield
+
+
+@contextlib.contextmanager
+def app_context(
+    app_engine,
+    company_id=None,
+    is_super=False,
+    access_context=None,
+    auth_lookup=False,
+):
+    """Open an app-role transaction with RLS GUCs set (mirrors session.py)."""
+    conn = app_engine.connect()
+    trans = conn.begin()
+    conn.execute(
+        text("SELECT set_config('app.current_company_id', :v, true)"),
+        {"v": str(company_id) if company_id else ""},
+    )
+    conn.execute(
+        text("SELECT set_config('app.is_super_admin', :v, true)"),
+        {"v": "true" if is_super else "false"},
+    )
+    conn.execute(
+        text("SELECT set_config('app.access_context', :v, true)"),
+        {"v": access_context or ""},
+    )
+    conn.execute(
+        text("SELECT set_config('app.auth_lookup', :v, true)"),
+        {"v": "true" if auth_lookup else "false"},
+    )
+    try:
+        yield conn
+        trans.commit()
+    except Exception:
+        trans.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def make_company(migrate_engine, name=None):
+    name = name or ("Co-" + uuid.uuid4().hex[:8])
+    with migrate_engine.begin() as conn:
+        row = conn.execute(
+            text("INSERT INTO companies (name) VALUES (:n) RETURNING id"),
+            {"n": name},
+        ).first()
+    return row[0]
+
+
+def make_employee(migrate_engine, company_id, external_id="E1"):
+    with migrate_engine.begin() as conn:
+        row = conn.execute(
+            text(
+                "INSERT INTO employees "
+                "(company_id, employee_external_id, date_of_joining, employment_type) "
+                "VALUES (:c, :x, '2024-01-01', 'full_time') RETURNING id"
+            ),
+            {"c": str(company_id), "x": external_id},
+        ).first()
+    return row[0]

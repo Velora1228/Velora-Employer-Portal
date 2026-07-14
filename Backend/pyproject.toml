@@ -1,0 +1,28 @@
+[project]
+name = "velora-backend"
+version = "0.1.0"
+description = "Velora — decision-support platform for employer-funded salary advances. M1: data model, RLS, migrations."
+# Code is written to byte-compile on 3.9, but the intended runtime is 3.11+.
+requires-python = ">=3.11"
+dependencies = [
+    "sqlalchemy>=2.0,<2.1",
+    "alembic>=1.13",
+    "psycopg2-binary>=2.9",
+    "argon2-cffi>=23.1",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["Tests"]
+addopts = "-ra"
+pythonpath = ["."]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

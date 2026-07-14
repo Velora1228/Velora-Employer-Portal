@@ -1,0 +1,143 @@
+"""Canonical enumerations.
+
+Each of these maps 1:1 to a PostgreSQL ENUM type created in migration 0001.
+The ``.value`` strings ARE the on-disk labels; SQLAlchemy columns are configured
+with ``values_callable`` so the value (not the Python member name) is stored.
+Do not reorder or rename members without a migration — PG enum labels are
+append-only in practice.
+"""
+from enum import Enum
+
+
+class UserRole(str, Enum):
+    EMPLOYEE = "employee"
+    HR_MANAGER = "hr_manager"
+    FINANCE_OFFICER = "finance_officer"
+    COMPANY_ADMIN = "company_admin"
+    COMPLIANCE_OFFICER = "compliance_officer"  # M1 decision: distinct role
+    SUPER_ADMIN = "super_admin"
+
+
+class EmploymentType(str, Enum):
+    FULL_TIME = "full_time"
+    CONTRACT = "contract"
+    PART_TIME = "part_time"
+
+
+class RequestStatus(str, Enum):
+    PENDING_ASSESSMENT = "pending_assessment"
+    READY_FOR_REVIEW = "ready_for_review"
+    APPROVED = "approved"
+    MODIFIED_APPROVED = "modified_approved"
+    REJECTED = "rejected"
+    NOT_ELIGIBLE = "not_eligible"
+    WITHDRAWN = "withdrawn"
+
+
+class RiskClassification(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    VERY_HIGH = "very_high"
+
+
+class ApprovalRecommendation(str, Enum):
+    RECOMMEND_APPROVE = "recommend_approve"
+    RECOMMEND_APPROVE_WITH_MODIFICATION = "recommend_approve_with_modification"
+    RECOMMEND_MANUAL_REVIEW = "recommend_manual_review"
+    RECOMMEND_DECLINE = "recommend_decline"
+
+
+class EligibilityResult(str, Enum):
+    ELIGIBLE = "eligible"
+    NOT_ELIGIBLE = "not_eligible"
+
+
+class HumanDecision(str, Enum):
+    APPROVED = "approved"
+    MODIFIED = "modified"
+    REJECTED = "rejected"
+
+
+class ObligationType(str, Enum):
+    PRIOR_ADVANCE = "prior_advance"
+    EMI = "emi"
+    COMPANY_LOAN = "company_loan"
+
+
+class ObligationStatus(str, Enum):
+    ACTIVE = "active"
+    CLOSED = "closed"
+
+
+class ConsentType(str, Enum):
+    BANKING = "banking"
+    CREDIT_BUREAU = "credit_bureau"
+
+
+class RepaymentStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    PAID = "paid"
+    PARTIALLY_PAID = "partially_paid"
+    MISSED = "missed"
+    WAIVED = "waived"
+
+
+class ModelStatus(str, Enum):
+    SHADOW = "shadow"
+    ACTIVE = "active"
+    RETIRED = "retired"
+
+
+class ModelKind(str, Enum):
+    HEURISTIC = "heuristic"                    # M1 decision: v0 baseline behind /score
+    TRAINED_GLOBAL = "trained_global"
+    TRAINED_CALIBRATED = "trained_calibrated"
+
+
+class EmploymentEventType(str, Enum):
+    PROMOTION = "promotion"
+    ROLE_CHANGE = "role_change"
+    DISCIPLINARY = "disciplinary"
+    LEAVE = "leave"
+
+
+class DataSource(str, Enum):
+    PAYROLL = "payroll"
+    HRIS = "hris"
+    SELF_REPORTED = "self_reported"
+    BANK = "bank"
+    BUREAU = "bureau"
+    COMPUTED = "computed"
+
+
+class AuditAction(str, Enum):
+    CREATE = "create"
+    UPDATE = "update"
+    DECISION = "decision"
+    OVERRIDE = "override"
+    ACCESS = "access"
+    LOGIN = "login"
+    POLICY_CHANGE = "policy_change"
+    INGEST = "ingest"
+
+
+# Convenience: every PG enum type name -> the Python enum, used by migration 0001.
+PG_ENUMS = {
+    "user_role": UserRole,
+    "employment_type": EmploymentType,
+    "request_status": RequestStatus,
+    "risk_classification": RiskClassification,
+    "approval_recommendation": ApprovalRecommendation,
+    "eligibility_result": EligibilityResult,
+    "human_decision": HumanDecision,
+    "obligation_type": ObligationType,
+    "obligation_status": ObligationStatus,
+    "consent_type": ConsentType,
+    "repayment_status": RepaymentStatus,
+    "model_status": ModelStatus,
+    "model_kind": ModelKind,
+    "employment_event_type": EmploymentEventType,
+    "data_source": DataSource,
+    "audit_action": AuditAction,
+}
