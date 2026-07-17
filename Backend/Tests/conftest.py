@@ -131,3 +131,70 @@ def make_employee(migrate_engine, company_id, external_id="E1"):
             {"c": str(company_id), "x": external_id},
         ).first()
     return row[0]
+
+
+DEFAULT_PASSWORD = "Sup3rSecret!!42"
+
+
+def make_user(
+    migrate_engine,
+    company_id,
+    email,
+    role,
+    *,
+    password=DEFAULT_PASSWORD,
+    is_active=True,
+    must_reset_password=False,
+    mfa_enabled=False,
+    employee_id=None,
+):
+    """Insert a user (migrate role bypasses RLS). Returns the new user id."""
+    from App.Core.security import hash_password
+
+    with migrate_engine.begin() as conn:
+        row = conn.execute(
+            text(
+                "INSERT INTO users "
+                "(company_id, email, password_hash, role, is_active, "
+                " must_reset_password, mfa_enabled, employee_id) "
+                "VALUES (:c, :e, :h, CAST(:r AS user_role), :act, :mrp, :mfa, :emp) "
+                "RETURNING id"
+            ),
+            {
+                "c": str(company_id) if company_id else None,
+                "e": email.lower(),
+                "h": hash_password(password),
+                "r": role,
+                "act": is_active,
+                "mrp": must_reset_password,
+                "mfa": mfa_enabled,
+                "emp": str(employee_id) if employee_id else None,
+            },
+        ).first()
+    return row[0]
+
+
+@pytest.fixture
+def client(app_engine, migrate_engine, _migrated):
+    """A FastAPI TestClient (skips if no DB, via app_engine)."""
+    from fastapi.testclient import TestClient
+
+    from App.Main import app
+
+    return TestClient(app)
+
+
+def login(client, email, password=DEFAULT_PASSWORD):
+    """POST /auth/login and return the parsed JSON body."""
+    return client.post(
+        "/api/v1/auth/login", json={"email": email, "password": password}
+    ).json()
+
+
+def bearer(access_token):
+    return {"Authorization": "Bearer %s" % access_token}
+
+
+def access_for(client, email, password=DEFAULT_PASSWORD):
+    """Convenience: log in and return the access token (assumes no MFA/reset)."""
+    return login(client, email, password)["access_token"]

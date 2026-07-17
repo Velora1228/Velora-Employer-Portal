@@ -1,5 +1,6 @@
 """Import all models so they register on Base.metadata."""
 from App.Db.models.audit import AccessAudit, AuditLog
+from App.Db.models.auth import MfaRecoveryCode, PasswordResetToken, RefreshToken
 from App.Db.models.company import Company, ModelVersion
 from App.Db.models.employee import (
     Employee,
@@ -19,6 +20,9 @@ from App.Db.models.user import User
 __all__ = [
     "AccessAudit",
     "AuditLog",
+    "MfaRecoveryCode",
+    "PasswordResetToken",
+    "RefreshToken",
     "Company",
     "ModelVersion",
     "Employee",

@@ -19,5 +19,10 @@ env/
 .env.*
 !.env.example
 
+# Signing keys / secret material — NEVER commit private keys.
+Backend/Secrets/
+Secrets/
+*.pem
+
 # OS
 .DS_Store

@@ -1,0 +1,99 @@
+"""Role-based access control: the permission catalog and role->permission map.
+
+This is the single source of truth for authorization. Routes depend on
+*permissions* (via ``require_permission`` in ``Api/Deps.py``), never on role
+names, so the policy is auditable and testable in one place and extends to
+custom roles later without touching route code.
+
+Roles are deliberately NOT a linear hierarchy. ``compliance_officer`` is
+orthogonal: it is the only non-super role granted ``MONITOR_READ`` (protected
+characteristics), which even ``company_admin`` must not hold — this mirrors the
+M1 RLS ``monitor_read`` policy.
+"""
+from typing import Dict, FrozenSet
+
+from App.Core.enums import UserRole
+
+
+class Permission:
+    """Stable permission identifiers (kept as constants, not an enum, so adding
+    one never risks a DB migration the way a PG enum would)."""
+
+    USER_READ = "user:read"
+    USER_MANAGE = "user:manage"
+    REQUEST_CREATE = "request:create"
+    REQUEST_READ = "request:read"
+    REQUEST_DECIDE = "request:decide"
+    RECOMMENDATION_READ = "recommendation:read"
+    POLICY_READ = "policy:read"
+    POLICY_MANAGE = "policy:manage"
+    MONITOR_READ = "monitor:read"          # unlocks employee_monitor_attributes
+    AUDIT_READ = "audit:read"
+    COMPANY_MANAGE = "company:manage"
+
+
+# The full catalog — used by super_admin and by tests to assert the map is total.
+ALL_PERMISSIONS: FrozenSet[str] = frozenset(
+    v for k, v in vars(Permission).items() if not k.startswith("_") and isinstance(v, str)
+)
+
+# access_context required to exercise a permission (drives the RLS GUC). Only
+# MONITOR_READ needs a special context; everything else runs in plain tenant
+# context. The value must be one the M1 monitor_read policy accepts.
+PERMISSION_ACCESS_CONTEXT: Dict[str, str] = {
+    Permission.MONITOR_READ: "compliance",
+}
+
+ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
+    UserRole.EMPLOYEE: frozenset(
+        {Permission.REQUEST_CREATE, Permission.REQUEST_READ, Permission.RECOMMENDATION_READ}
+    ),
+    UserRole.HR_MANAGER: frozenset(
+        {
+            Permission.USER_READ,
+            Permission.REQUEST_CREATE,
+            Permission.REQUEST_READ,
+            Permission.RECOMMENDATION_READ,
+            Permission.POLICY_READ,
+        }
+    ),
+    UserRole.FINANCE_OFFICER: frozenset(
+        {
+            Permission.REQUEST_READ,
+            Permission.REQUEST_DECIDE,
+            Permission.RECOMMENDATION_READ,
+            Permission.POLICY_READ,
+        }
+    ),
+    UserRole.COMPANY_ADMIN: frozenset(
+        {
+            Permission.USER_READ,
+            Permission.USER_MANAGE,
+            Permission.REQUEST_READ,
+            Permission.RECOMMENDATION_READ,
+            Permission.POLICY_READ,
+            Permission.POLICY_MANAGE,
+            Permission.AUDIT_READ,
+        }
+    ),
+    UserRole.COMPLIANCE_OFFICER: frozenset(
+        {
+            Permission.REQUEST_READ,
+            Permission.RECOMMENDATION_READ,
+            Permission.POLICY_READ,
+            Permission.MONITOR_READ,
+            Permission.AUDIT_READ,
+        }
+    ),
+    # super_admin holds every permission (platform role).
+    UserRole.SUPER_ADMIN: ALL_PERMISSIONS,
+}
+
+
+def permissions_for(role: UserRole) -> FrozenSet[str]:
+    return ROLE_PERMISSIONS.get(role, frozenset())
+
+
+def access_context_for(permission: str) -> str:
+    """The access_context a permission requires, or '' for plain tenant context."""
+    return PERMISSION_ACCESS_CONTEXT.get(permission, "")

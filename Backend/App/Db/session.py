@@ -24,6 +24,29 @@ engine = create_engine(settings.database_url, echo=settings.sql_echo, future=Tru
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+def set_rls_context(
+    session: Session,
+    company_id: Optional[uuid.UUID],
+    *,
+    is_super_admin: bool = False,
+    access_context: Optional[str] = None,
+    auth_lookup: bool = False,
+) -> None:
+    """Public wrapper: (re)apply the RLS GUCs on an already-open transaction.
+
+    Used by the FastAPI ``Deps`` layer, which may set the base tenant context
+    first (to load the caller) and then add an ``access_context`` once the route's
+    required permission is known — all within the same request transaction.
+    """
+    _apply_rls_context(
+        session,
+        company_id,
+        is_super_admin=is_super_admin,
+        access_context=access_context,
+        auth_lookup=auth_lookup,
+    )
+
+
 def _apply_rls_context(
     session: Session,
     company_id: Optional[uuid.UUID],
@@ -82,3 +105,18 @@ def tenant_session(
         raise
     finally:
         session.close()
+
+
+@contextlib.contextmanager
+def auth_lookup_session() -> Iterator[Session]:
+    """A minimal pre-tenant session for resolving an identity/token by an exact,
+    high-entropy value before the tenant context is known.
+
+    Runs with ``app.auth_lookup='true'`` and no company: the only rows it can
+    read are those permitted by the narrow ``*_auth_lookup`` SELECT policies
+    (``users``, ``refresh_tokens``, ``password_reset_tokens``). It cannot read
+    other tenant tables and cannot write — the boundary is enforced by RLS, not
+    by convention.
+    """
+    with tenant_session(None, auth_lookup=True) as session:
+        yield session

@@ -1,0 +1,165 @@
+"""User administration (create/invite, list, update, deactivate, admin-reset).
+
+All queries run in the caller's tenant-scoped session, so RLS confines them to
+the caller's company automatically — a ``company_admin`` physically cannot read
+or mutate another tenant's users. ``super_admin`` may target a specific company
+explicitly.
+
+Role-assignment guard: only ``super_admin`` may create or grant the
+``super_admin`` role; everyone else is limited to tenant roles.
+"""
+import datetime
+import secrets
+import uuid
+from typing import List, Optional
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from App.Core.config import settings
+from App.Core.context import Principal
+from App.Core.enums import AuditAction, UserRole
+from App.Core.errors import ConflictError, NotFoundError, PermissionDenied, ValidationError
+from App.Core.security import hash_password, sha256_hex
+from App.Db.models import PasswordResetToken, RefreshToken, User
+from App.Services import audit_service
+from App.Services.notifier import get_notifier
+
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def _resolve_company(principal: Principal, company_id: Optional[uuid.UUID]) -> Optional[uuid.UUID]:
+    if principal.is_super_admin:
+        return company_id  # may be None only when creating another super_admin
+    return principal.company_id
+
+
+def _issue_invite(db: Session, user: User, purpose: str) -> None:
+    """Create a reset/invite token and hand it to the notifier."""
+    raw = secrets.token_urlsafe(48)
+    db.add(PasswordResetToken(
+        user_id=user.id, company_id=user.company_id, token_hash=sha256_hex(raw),
+        purpose=purpose,
+        expires_at=_now() + datetime.timedelta(seconds=settings.reset_token_ttl),
+    ))
+    get_notifier().send_invite(user.email, raw)
+
+
+def _revoke_sessions(db: Session, user_id: uuid.UUID) -> None:
+    rows = db.execute(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None)
+        )
+    ).scalars().all()
+    for row in rows:
+        row.revoked_at = _now()
+
+
+def create_user(
+    db: Session,
+    principal: Principal,
+    *,
+    email: str,
+    role: UserRole,
+    employee_id: Optional[uuid.UUID] = None,
+    company_id: Optional[uuid.UUID] = None,
+) -> User:
+    """Create a user in a force-reset state and send an invite token."""
+    if role == UserRole.SUPER_ADMIN and not principal.is_super_admin:
+        raise PermissionDenied("only a super_admin may create a super_admin")
+
+    target_company = _resolve_company(principal, company_id)
+    if role != UserRole.SUPER_ADMIN and target_company is None:
+        raise ValidationError("company_id is required for a tenant user")
+
+    existing = db.execute(
+        select(User).where(User.email == email.strip().lower())
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise ConflictError("a user with that email already exists")
+
+    user = User(
+        company_id=target_company,
+        email=email.strip().lower(),
+        # Unusable random password; the invite flow forces the user to set one.
+        password_hash=hash_password(secrets.token_urlsafe(32)),
+        role=role,
+        employee_id=employee_id,
+        is_active=True,
+        must_reset_password=True,
+    )
+    db.add(user)
+    db.flush()
+    _issue_invite(db, user, purpose="invite")
+    audit_service.record_event(
+        db, company_id=user.company_id, actor_user_id=principal.user_id,
+        action=AuditAction.CREATE, entity_type="user", entity_id=user.id,
+        detail={"event": "user_created", "role": role.value},
+    )
+    return user
+
+
+def list_users(db: Session) -> List[User]:
+    return db.execute(select(User).order_by(User.email)).scalars().all()
+
+
+def get_user(db: Session, user_id: uuid.UUID) -> User:
+    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    if user is None:
+        raise NotFoundError("user not found")
+    return user
+
+
+def update_user(
+    db: Session,
+    principal: Principal,
+    user_id: uuid.UUID,
+    *,
+    role: Optional[UserRole] = None,
+    is_active: Optional[bool] = None,
+) -> User:
+    user = get_user(db, user_id)
+    if role is not None and role != user.role:
+        if role == UserRole.SUPER_ADMIN and not principal.is_super_admin:
+            raise PermissionDenied("only a super_admin may grant super_admin")
+        user.role = role
+        user.token_version = (user.token_version or 0) + 1  # perms changed → invalidate tokens
+    if is_active is not None:
+        user.is_active = is_active
+        if not is_active:
+            user.token_version = (user.token_version or 0) + 1
+            _revoke_sessions(db, user.id)
+    audit_service.record_event(
+        db, company_id=user.company_id, actor_user_id=principal.user_id,
+        action=AuditAction.UPDATE, entity_type="user", entity_id=user.id,
+        detail={"event": "user_updated"},
+    )
+    return user
+
+
+def admin_reset_password(db: Session, principal: Principal, user_id: uuid.UUID) -> None:
+    """Force a password reset on a user's next login and send an invite token."""
+    user = get_user(db, user_id)
+    user.must_reset_password = True
+    user.token_version = (user.token_version or 0) + 1
+    _revoke_sessions(db, user.id)
+    _issue_invite(db, user, purpose="admin_reset")
+    audit_service.record_event(
+        db, company_id=user.company_id, actor_user_id=principal.user_id,
+        action=AuditAction.UPDATE, entity_type="user", entity_id=user.id,
+        detail={"event": "admin_password_reset"},
+    )
+
+
+def deactivate_user(db: Session, principal: Principal, user_id: uuid.UUID) -> None:
+    user = get_user(db, user_id)
+    user.is_active = False
+    user.token_version = (user.token_version or 0) + 1
+    _revoke_sessions(db, user.id)
+    audit_service.record_event(
+        db, company_id=user.company_id, actor_user_id=principal.user_id,
+        action=AuditAction.UPDATE, entity_type="user", entity_id=user.id,
+        detail={"event": "user_deactivated"},
+    )
