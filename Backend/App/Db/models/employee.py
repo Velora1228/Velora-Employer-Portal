@@ -3,22 +3,40 @@ import datetime
 import uuid
 from typing import Optional
 
-from sqlalchemy import Boolean, Date, ForeignKey, Numeric, String, text
+from sqlalchemy import Boolean, Date, ForeignKey, Numeric, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from App.Core.enums import DataSource, EmploymentEventType, EmploymentType
+from App.Core.enums import (
+    DataSource,
+    EmployeeStatus,
+    EmploymentEventType,
+    EmploymentType,
+)
 from App.Db.base import Base, TenantScoped, Timestamps, UUIDPk
 from App.Db.models._types import pg_enum
 
 
 class Employee(UUIDPk, TenantScoped, Timestamps, Base):
     __tablename__ = "employees"
+    __table_args__ = (
+        # M3: idempotent CSV upsert keys on (tenant, external id); also the
+        # natural business key for an employee within a company.
+        UniqueConstraint(
+            "company_id", "employee_external_id", name="uq_employees_company_external_id"
+        ),
+    )
 
     employee_external_id: Mapped[str] = mapped_column(String(120), nullable=False)
     date_of_joining: Mapped[datetime.date] = mapped_column(Date, nullable=False)
     employment_type: Mapped[EmploymentType] = mapped_column(
         pg_enum(EmploymentType, "employment_type"), nullable=False
+    )
+    # M3 lifecycle state (soft states; never hard deleted).
+    status: Mapped[EmployeeStatus] = mapped_column(
+        pg_enum(EmployeeStatus, "employee_status"),
+        nullable=False,
+        server_default=text("'active'"),
     )
     job_role: Mapped[Optional[str]] = mapped_column(String(120))
     department: Mapped[Optional[str]] = mapped_column(String(120))
