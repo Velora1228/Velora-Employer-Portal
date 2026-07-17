@@ -51,6 +51,16 @@ class User(UUIDPk, Timestamps, Base):
     mfa_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+    # Encrypted at rest (Fernet) in M2 — never store the raw TOTP secret.
     mfa_secret: Mapped[Optional[str]] = mapped_column(String(256))
+    mfa_enrolled_at: Mapped[Optional[datetime.datetime]] = mapped_column()
     password_changed_at: Mapped[Optional[datetime.datetime]] = mapped_column()
     last_login_at: Mapped[Optional[datetime.datetime]] = mapped_column()
+    # M2 auth: brute-force lockout + a monotonic counter for instant global
+    # revocation (bumped on password change / role change / logout-all; access
+    # tokens carrying a lower `tv` are rejected before their TTL expires).
+    failed_login_count: Mapped[int] = mapped_column(
+        nullable=False, server_default=text("0")
+    )
+    locked_until: Mapped[Optional[datetime.datetime]] = mapped_column()
+    token_version: Mapped[int] = mapped_column(nullable=False, server_default=text("0"))

@@ -1,10 +1,15 @@
-# Velora Backend — M1 (Data Model, RLS & Migrations)
+# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API)
 
-This milestone delivers the persistence foundation only: schema, PostgreSQL
-Row-Level Security tenant isolation, append-only audit, the decision-time
-feature snapshot table, the RLS-aware session mechanism, seed data, and the
-tests that prove isolation and immutability. **No API, auth, engine, or ML yet**
-(those are M2–M5).
+**M1** delivers the persistence foundation: schema, PostgreSQL Row-Level Security
+tenant isolation, append-only audit, the decision-time feature snapshot table,
+the RLS-aware session mechanism, and seed data.
+
+**M2** adds the authenticated HTTP layer on top: a FastAPI app with JWT auth
+(Ed25519), RBAC, rotating refresh tokens with reuse detection, MFA (TOTP),
+password reset/bootstrap flows, and — critically — a single choke-point that
+derives the RLS session context from verified token claims. See
+`Docs/M2-auth-rbac-design.md` and `Docs/M2-implementation-plan.md`.
+The recommendation engine (M4) and ML `/score` service (M5) are still to come.
 
 ## Requirements
 - PostgreSQL 13+ (uses `gen_random_uuid()`; `pgcrypto` ensured by migration).
@@ -26,6 +31,28 @@ alembic upgrade head
 ```
 The seed prints a generated super_admin password unless
 `VELORA_BOOTSTRAP_ADMIN_PASSWORD` is set; first login is force-reset.
+
+## Running the API (M2)
+```bash
+# 5) Generate a dev JWT keypair (git-ignored) and an MFA encryption key.
+#    See .env.example for one-liners; point VELORA_JWT_*_PATH + VELORA_MFA_ENCRYPTION_KEY at them.
+mkdir -p Secrets   # keys land here; the directory is git-ignored — NEVER commit private keys
+
+# 6) Launch the API
+uvicorn App.Main:app --reload
+# OpenAPI docs at http://127.0.0.1:8000/docs ; health at /api/v1/health
+```
+
+### Auth flow (bootstrap → first login)
+1. `POST /api/v1/auth/login` with the bootstrap super_admin → `password_reset_required` + a `reset_token`.
+2. `POST /api/v1/auth/password/forced-reset` with `{reset_token, new_password}` → access token (+ refresh cookie).
+3. Use `Authorization: Bearer <access>` for resource calls; `POST /api/v1/auth/refresh` rotates via the httpOnly cookie.
+4. Optional MFA: `POST /auth/mfa/enroll/start` → scan the `otpauth://` URI → `POST /auth/mfa/enroll/verify {code}`.
+
+Access tokens are short-lived (15 min) and Ed25519-signed; the **private key
+stays on this service**, other services verify with the public key only. Refresh
+tokens are opaque, DB-backed, and rotate on every use (reuse ⇒ the whole token
+family is revoked). See `.env.example` for all M2 settings.
 
 ## Tests
 Tests need a disposable Postgres and truncate tenant data between cases — use a
@@ -49,9 +76,17 @@ If no DB is reachable, the suite skips (it will not fail).
 
 ## Layout
 ```
-App/Core     config, enums, security (Argon2), policy defaults
+App/Core     config, enums, security (Argon2 + token hashing), keys, jwt, mfa,
+             rbac, context (Principal), errors, ratelimit, password_policy
 App/Db       base (mixins), session (RLS context), models/
-Alembic      env.py + versions/0001..0004
+App/Services auth_service, user_service, audit_service, notifier
+App/Api      Deps (the auth/RLS choke-point), V1/ routers (Auth, Users, Compliance, Health)
+App/Schemas  Pydantic request/response DTOs
+App/Main.py  FastAPI app factory
+Alembic      env.py + versions/0001..0005
 Infra        provision_roles.sql (run once, superuser)
-Tests        RLS isolation, monitor lockout, audit immutability, migration round-trip
+Secrets/     git-ignored JWT keypair (dev)
+Tests        RLS isolation, monitor lockout, audit immutability, migration round-trip,
+             + M2: jwt/mfa/rbac units, login/refresh/mfa/password flows, authz matrix,
+             and the auth×RLS security invariants
 ```

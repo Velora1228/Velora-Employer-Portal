@@ -1,0 +1,10 @@
+"""Aggregate all v1 routers under /api/v1."""
+from fastapi import APIRouter
+
+from App.Api.V1 import Auth, Compliance, Health, Users
+
+api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(Health.router)
+api_router.include_router(Auth.router)
+api_router.include_router(Users.router)
+api_router.include_router(Compliance.router)
