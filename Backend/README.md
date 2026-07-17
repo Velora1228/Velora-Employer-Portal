@@ -1,4 +1,4 @@
-# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API)
+# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API) + M3 (Employee Domain)
 
 **M1** delivers the persistence foundation: schema, PostgreSQL Row-Level Security
 tenant isolation, append-only audit, the decision-time feature snapshot table,
@@ -9,6 +9,13 @@ the RLS-aware session mechanism, and seed data.
 password reset/bootstrap flows, and — critically — a single choke-point that
 derives the RLS session context from verified token claims. See
 `Docs/M2-auth-rbac-design.md` and `Docs/M2-implementation-plan.md`.
+**M3** adds the employee-data domain (`/api/v1/employees`): lifecycle
+(create/update/deactivate/archive as soft states), employment history, a shared
+validation core, keyset-paginated search/filter, an aggregated read-only profile,
+and idempotent **CSV bulk import** (validate-all-then-apply, atomic). See
+`Docs/M3-employee-domain-design.md`. Protected characteristics stay on their
+compliance-only quarantine — the employee path never touches them.
+
 The recommendation engine (M4) and ML `/score` service (M5) are still to come.
 
 ## Requirements
@@ -79,11 +86,13 @@ If no DB is reachable, the suite skips (it will not fail).
 App/Core     config, enums, security (Argon2 + token hashing), keys, jwt, mfa,
              rbac, context (Principal), errors, ratelimit, password_policy
 App/Db       base (mixins), session (RLS context), models/
-App/Services auth_service, user_service, audit_service, notifier
-App/Api      Deps (the auth/RLS choke-point), V1/ routers (Auth, Users, Compliance, Health)
+App/Services auth_service, user_service, audit_service, notifier,
+             employee_service, employee_validation, csv_import_service
+App/Api      Deps (the auth/RLS choke-point), V1/ routers (Auth, Users,
+             Employees, Compliance, Health)
 App/Schemas  Pydantic request/response DTOs
 App/Main.py  FastAPI app factory
-Alembic      env.py + versions/0001..0005
+Alembic      env.py + versions/0001..0006
 Infra        provision_roles.sql (run once, superuser)
 Secrets/     git-ignored JWT keypair (dev)
 Tests        RLS isolation, monitor lockout, audit immutability, migration round-trip,

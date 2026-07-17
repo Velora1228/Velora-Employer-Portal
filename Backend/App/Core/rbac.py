@@ -30,6 +30,12 @@ class Permission:
     MONITOR_READ = "monitor:read"          # unlocks employee_monitor_attributes
     AUDIT_READ = "audit:read"
     COMPANY_MANAGE = "company:manage"
+    # M3 employee domain. The bare `employee` role holds EMPLOYEE_READ but is
+    # narrowed to its own record in the service (ownership), never the roster.
+    EMPLOYEE_READ = "employee:read"
+    EMPLOYEE_WRITE = "employee:write"      # create / update
+    EMPLOYEE_IMPORT = "employee:import"    # CSV bulk upsert
+    EMPLOYEE_MANAGE = "employee:manage"    # deactivate / archive lifecycle
 
 
 # The full catalog — used by super_admin and by tests to assert the map is total.
@@ -46,7 +52,12 @@ PERMISSION_ACCESS_CONTEXT: Dict[str, str] = {
 
 ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
     UserRole.EMPLOYEE: frozenset(
-        {Permission.REQUEST_CREATE, Permission.REQUEST_READ, Permission.RECOMMENDATION_READ}
+        {
+            Permission.REQUEST_CREATE,
+            Permission.REQUEST_READ,
+            Permission.RECOMMENDATION_READ,
+            Permission.EMPLOYEE_READ,  # narrowed to own record in the service
+        }
     ),
     UserRole.HR_MANAGER: frozenset(
         {
@@ -55,6 +66,9 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.REQUEST_READ,
             Permission.RECOMMENDATION_READ,
             Permission.POLICY_READ,
+            Permission.EMPLOYEE_READ,
+            Permission.EMPLOYEE_WRITE,
+            Permission.EMPLOYEE_IMPORT,
         }
     ),
     UserRole.FINANCE_OFFICER: frozenset(
@@ -63,6 +77,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.REQUEST_DECIDE,
             Permission.RECOMMENDATION_READ,
             Permission.POLICY_READ,
+            Permission.EMPLOYEE_READ,
         }
     ),
     UserRole.COMPANY_ADMIN: frozenset(
@@ -74,6 +89,10 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.POLICY_READ,
             Permission.POLICY_MANAGE,
             Permission.AUDIT_READ,
+            Permission.EMPLOYEE_READ,
+            Permission.EMPLOYEE_WRITE,
+            Permission.EMPLOYEE_IMPORT,
+            Permission.EMPLOYEE_MANAGE,
         }
     ),
     UserRole.COMPLIANCE_OFFICER: frozenset(
@@ -83,6 +102,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.POLICY_READ,
             Permission.MONITOR_READ,
             Permission.AUDIT_READ,
+            Permission.EMPLOYEE_READ,
         }
     ),
     # super_admin holds every permission (platform role).

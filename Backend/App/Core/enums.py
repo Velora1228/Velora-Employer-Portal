@@ -24,6 +24,17 @@ class EmploymentType(str, Enum):
     PART_TIME = "part_time"
 
 
+class EmployeeStatus(str, Enum):
+    """Employee lifecycle state (M3). ``active`` employees are eligible for
+    advances; ``inactive``/``archived`` are excluded but retained (never hard
+    deleted) because requests/recommendations reference them and audit integrity
+    depends on their survival. Added in migration 0006 (not 0001)."""
+
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    ARCHIVED = "archived"
+
+
 class RequestStatus(str, Enum):
     PENDING_ASSESSMENT = "pending_assessment"
     READY_FOR_REVIEW = "ready_for_review"
@@ -126,6 +137,7 @@ class AuditAction(str, Enum):
 PG_ENUMS = {
     "user_role": UserRole,
     "employment_type": EmploymentType,
+    "employee_status": EmployeeStatus,
     "request_status": RequestStatus,
     "risk_classification": RiskClassification,
     "approval_recommendation": ApprovalRecommendation,
