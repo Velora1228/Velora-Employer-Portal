@@ -1,4 +1,4 @@
-# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API) + M3 (Employee Domain)
+# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API) + M3 (Employee Domain) + M4 (Assessment & Decision)
 
 **M1** delivers the persistence foundation: schema, PostgreSQL Row-Level Security
 tenant isolation, append-only audit, the decision-time feature snapshot table,
@@ -16,7 +16,21 @@ and idempotent **CSV bulk import** (validate-all-then-apply, atomic). See
 `Docs/M3-employee-domain-design.md`. Protected characteristics stay on their
 compliance-only quarantine — the employee path never touches them.
 
-The recommendation engine (M4) and ML `/score` service (M5) are still to come.
+**M4** adds the assessment & decision domain: super_admin **company onboarding**
+with immutable, versioned **policy** provisioning (`/api/v1/companies`,
+`/api/v1/policy`); advance-request intake (`/api/v1/requests`); the
+**recommendation engine** (corrected sequence: eligibility → score → horizon cap
+→ affordability on the *final* period → amount → approval class) writing a frozen
+`recommendation_features` snapshot per decision; a **scoring interface** with a
+deterministic heuristic v0 behind it (the M5 seam); and the **human decision /
+override** workflow that creates the resulting obligation (wired back via
+`source_recommendation_id`, closing the affordability loop) and materializes the
+repayment schedule. See `Docs/M4-recommendation-engine-design.md`. The engine
+path is physically denied protected characteristics — asserted in the snapshot.
+
+The ML `/score` service (M5) — model-registry promotion, calibration, and
+train/serve-skew detection off the frozen snapshots — and repayment-outcome /
+label capture (M6) are still to come.
 
 ## Requirements
 - PostgreSQL 13+ (uses `gen_random_uuid()`; `pgcrypto` ensured by migration).

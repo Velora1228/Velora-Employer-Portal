@@ -133,6 +133,27 @@ def make_employee(migrate_engine, company_id, external_id="E1"):
     return row[0]
 
 
+def set_employee(migrate_engine, employee_id, **cols):
+    """Update arbitrary employee columns (migrate role bypasses RLS)."""
+    assigns = ", ".join("%s = :%s" % (k, k) for k in cols)
+    params = {k: v for k, v in cols.items()}
+    params["id"] = str(employee_id)
+    with migrate_engine.begin() as conn:
+        conn.execute(text("UPDATE employees SET %s WHERE id = :id" % assigns), params)
+
+
+def make_company_with_policy(migrate_engine, name=None):
+    """A company whose default policy (v1) has been provisioned — the state the
+    engine requires. Mirrors what super_admin onboarding does."""
+    from App.Db.session import tenant_session
+    from App.Services import policy_service
+
+    cid = make_company(migrate_engine, name)
+    with tenant_session(cid, is_super_admin=True) as db:
+        policy_service.provision_default_policy(db, cid)
+    return cid
+
+
 DEFAULT_PASSWORD = "Sup3rSecret!!42"
 
 
@@ -198,3 +219,26 @@ def bearer(access_token):
 def access_for(client, email, password=DEFAULT_PASSWORD):
     """Convenience: log in and return the access token (assumes no MFA/reset)."""
     return login(client, email, password)["access_token"]
+
+
+def principal_for(role, company_id, *, employee_id=None, user_id=None, is_super=False):
+    """Build a verified-identity Principal for service-level tests (bypasses HTTP).
+
+    Mirrors what Api/Deps assembles from a token so services can be exercised
+    directly inside a tenant_session, without minting JWTs."""
+    import uuid as _uuid
+
+    from App.Core.context import Principal
+    from App.Core.enums import UserRole
+    from App.Core.rbac import permissions_for
+
+    role = role if isinstance(role, UserRole) else UserRole(role)
+    return Principal(
+        user_id=user_id or _uuid.uuid4(),
+        role=role,
+        perms=permissions_for(role),
+        token_version=0,
+        company_id=company_id,
+        employee_id=employee_id,
+        is_super_admin=is_super or role == UserRole.SUPER_ADMIN,
+    )
