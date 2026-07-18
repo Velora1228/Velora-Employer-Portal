@@ -88,5 +88,11 @@ class Settings(BaseSettings):
     lockout_max_seconds: int = Field(default=3600)
     rate_limit_enabled: bool = Field(default=True)
 
+    # ---- M5 model platform ---------------------------------------------------
+    # Root of the model-artifact store (JSON scorecards). Defaults under the
+    # git-ignored Secrets dir; production points this at object storage via a
+    # different ArtifactStore implementation behind the same interface.
+    artifact_store_dir: str = Field(default="Secrets/model_artifacts")
+
 
 settings = Settings()

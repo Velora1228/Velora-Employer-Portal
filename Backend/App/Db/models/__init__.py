@@ -15,6 +15,7 @@ from App.Db.models.request import (
     RepaymentRecord,
     SalaryAdvanceRequest,
 )
+from App.Db.models.scoring import ModelScore
 from App.Db.models.user import User
 
 __all__ = [
@@ -35,5 +36,6 @@ __all__ = [
     "RecommendationFeatures",
     "RepaymentRecord",
     "SalaryAdvanceRequest",
+    "ModelScore",
     "User",
 ]

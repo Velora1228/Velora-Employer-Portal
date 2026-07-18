@@ -13,6 +13,7 @@ from App.Api.Deps import Caller, require
 from App.Core.enums import RequestStatus
 from App.Core.errors import NotFoundError
 from App.Core.rbac import Permission
+from App.Schemas.model import FeatureSkewResponse, ModelScoreList, ModelScoreRead
 from App.Schemas.request import (
     AdvanceRequestCreate,
     AdvanceRequestRead,
@@ -21,7 +22,7 @@ from App.Schemas.request import (
     RecommendationRead,
     RequestWithRecommendation,
 )
-from App.Services import engine_service, request_service
+from App.Services import engine_service, request_service, shadow_service, skew_service
 from App.Services.request_service import RequestQuery
 
 router = APIRouter(prefix="/requests", tags=["requests"])
@@ -72,6 +73,22 @@ def get_recommendation(request_id: uuid.UUID,
     if rec is None:
         raise NotFoundError("no recommendation for this request")
     return RecommendationRead.model_validate(rec)
+
+
+@router.get("/{request_id}/model-scores", response_model=ModelScoreList)
+def model_scores(request_id: uuid.UUID,
+                 caller: Caller = Depends(require(Permission.MODEL_READ))):
+    """Champion + shadow scores for a request (model-ops / compliance view)."""
+    rows = shadow_service.list_scores(caller.db, request_id)
+    return ModelScoreList(items=[ModelScoreRead.model_validate(s) for s in rows])
+
+
+@router.get("/{request_id}/feature-skew", response_model=FeatureSkewResponse)
+def feature_skew(request_id: uuid.UUID,
+                 caller: Caller = Depends(require(Permission.MODEL_READ))):
+    """Recompute the request's features from raw and diff against the frozen
+    snapshot (train/serve skew check)."""
+    return FeatureSkewResponse(**skew_service.check_request_skew(caller.db, request_id))
 
 
 @router.post("/{request_id}/decision", response_model=RecommendationRead)

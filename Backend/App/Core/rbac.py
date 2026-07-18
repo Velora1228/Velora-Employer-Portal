@@ -30,6 +30,10 @@ class Permission:
     MONITOR_READ = "monitor:read"          # unlocks employee_monitor_attributes
     AUDIT_READ = "audit:read"
     COMPANY_MANAGE = "company:manage"
+    # M5 model platform. Managing the model registry is a platform (super_admin)
+    # operation; compliance may read models/explanations for oversight.
+    MODEL_READ = "model:read"
+    MODEL_MANAGE = "model:manage"
     # M3 employee domain. The bare `employee` role holds EMPLOYEE_READ but is
     # narrowed to its own record in the service (ownership), never the roster.
     EMPLOYEE_READ = "employee:read"
@@ -103,6 +107,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.MONITOR_READ,
             Permission.AUDIT_READ,
             Permission.EMPLOYEE_READ,
+            Permission.MODEL_READ,
         }
     ),
     # super_admin holds every permission (platform role).

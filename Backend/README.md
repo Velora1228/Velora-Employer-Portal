@@ -1,4 +1,4 @@
-# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API) + M3 (Employee Domain) + M4 (Assessment & Decision)
+# Velora Backend — M1 (Data Model, RLS) + M2 (Auth & API) + M3 (Employee Domain) + M4 (Assessment & Decision) + M5 (ML Scoring Platform)
 
 **M1** delivers the persistence foundation: schema, PostgreSQL Row-Level Security
 tenant isolation, append-only audit, the decision-time feature snapshot table,
@@ -28,9 +28,20 @@ override** workflow that creates the resulting obligation (wired back via
 repayment schedule. See `Docs/M4-recommendation-engine-design.md`. The engine
 path is physically denied protected characteristics — asserted in the snapshot.
 
-The ML `/score` service (M5) — model-registry promotion, calibration, and
-train/serve-skew detection off the frozen snapshots — and repayment-outcome /
-label capture (M6) are still to come.
+**M5** turns scoring into a **production ML platform** while the heuristic stays
+champion (no trained model ships until M6 labels mature): a pluggable scoring
+**provider** abstraction (heuristic / JSON-scorecard / calibrated); a **model
+registry** with a single-active-per-scope guarantee and register→promote→retire→
+rollback (`/api/v1/models`, super_admin); an **artifact store** (JSON scorecards,
+never pickles); **shadow scoring** (champions + challengers recorded per request,
+never affecting the decision); a **feature library** so train and serve compute
+identical features; an offline **distillation trainer** over the frozen snapshots;
+and **monitoring** — train/serve **skew** (recompute-from-raw) and **PSI drift**.
+See `Docs/M5-ml-scoring-platform-design.md`.
+
+Repayment-outcome / label capture, continuous learning, and portfolio analytics
+(M6) — which begin the real training lifecycle on production outcomes — are still
+to come.
 
 ## Requirements
 - PostgreSQL 13+ (uses `gen_random_uuid()`; `pgcrypto` ensured by migration).
