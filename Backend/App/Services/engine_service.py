@@ -39,7 +39,13 @@ from App.Db.models import (
     RecommendationFeatures,
     SalaryAdvanceRequest,
 )
-from App.Services import audit_service, feature_service, policy_service, scoring_service
+from App.Services import (
+    audit_service,
+    feature_service,
+    policy_service,
+    scoring_service,
+    shadow_service,
+)
 
 _CENTS = decimal.Decimal("0.01")
 
@@ -234,7 +240,7 @@ def assess(
         select(Company).where(Company.id == employee.company_id)
     ).scalar_one_or_none()
     policy = policy_service.get_active_policy(db, principal)
-    model_version = scoring_service.active_model_version(db)
+    model_version = scoring_service.active_model_version(db, company_id=request.company_id)
 
     bundle = feature_service.assemble_features(
         employee=employee, requested_amount=request.requested_amount,
@@ -331,6 +337,12 @@ def assess(
     )
     db.add(snapshot)
     db.flush()
+
+    # Champion + shadow (challenger) scores, for offline comparison. Only for
+    # scored (eligible) recommendations, and strictly non-critical: a failing
+    # challenger never affects the decision just committed.
+    if eligible:
+        shadow_service.record_scores(db, rec, bundle.feature_vector)
 
     audit_service.record_event(
         db, company_id=request.company_id, actor_user_id=principal.user_id,

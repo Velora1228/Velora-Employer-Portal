@@ -67,9 +67,19 @@ def _migrated(migrate_engine):
 
 @pytest.fixture(autouse=True)
 def _clean(migrate_engine, _migrated):
-    """Reset tenant data before each test (migrate role bypasses RLS)."""
+    """Reset tenant data before each test (migrate role bypasses RLS).
+
+    ``model_versions`` is global infrastructure (no FK to companies, so the
+    companies CASCADE does not touch it). Registry tests mutate it (promote/
+    retire), so we also reset it to the canonical seed — a single active
+    ``heuristic-v0`` — so every test starts from the same model state."""
     with migrate_engine.begin() as conn:
         conn.execute(text("TRUNCATE %s RESTART IDENTITY CASCADE" % _RESET_TABLES))
+        conn.execute(text("TRUNCATE model_versions RESTART IDENTITY CASCADE"))
+        conn.execute(text(
+            "INSERT INTO model_versions "
+            "(version_label, model_kind, status, feature_lib_version) "
+            "VALUES ('heuristic-v0', 'heuristic', 'active', '0.0.0')"))
     yield
 
 

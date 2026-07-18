@@ -64,6 +64,11 @@ class RateLimited(AppError):
     code = "rate_limited"
 
 
+class ScoringUnavailable(AppError):
+    status_code = 503
+    code = "scoring_unavailable"
+
+
 def register_exception_handlers(app) -> None:
     """Attach handlers that render AppError (and token errors) as JSON."""
     from fastapi import Request

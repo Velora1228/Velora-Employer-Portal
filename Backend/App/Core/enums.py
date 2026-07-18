@@ -131,6 +131,7 @@ class AuditAction(str, Enum):
     LOGIN = "login"
     POLICY_CHANGE = "policy_change"
     INGEST = "ingest"
+    MODEL_CHANGE = "model_change"  # M5: model registry lifecycle (added in migration 0007)
 
 
 # Convenience: every PG enum type name -> the Python enum, used by migration 0001.
