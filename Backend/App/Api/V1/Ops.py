@@ -16,7 +16,8 @@ from App.Schemas.outcome import (
     RecomputeRequest,
     RecomputeSummaryRead,
 )
-from App.Services import delinquency_service, label_service
+from App.Schemas.performance import MonitoringRequest, OutcomeAlertList, OutcomeAlertRead
+from App.Services import delinquency_service, label_service, monitoring_service
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 
@@ -41,3 +42,11 @@ def generate_labels(body: LabelGenerateRequest,
         as_of=summary.as_of, definition_version=summary.definition_version,
         evaluated=summary.evaluated, labeled=summary.labeled,
         by_outcome=summary.by_outcome)
+
+
+@router.post("/monitoring/evaluate", response_model=OutcomeAlertList)
+def evaluate_monitoring(body: MonitoringRequest,
+                        caller: Caller = Depends(require(Permission.OPS_RUN))):
+    alerts = monitoring_service.evaluate_thresholds(
+        caller.db, body.as_of, company_id=body.company_id)
+    return OutcomeAlertList(items=[OutcomeAlertRead.model_validate(a) for a in alerts])

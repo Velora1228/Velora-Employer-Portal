@@ -91,3 +91,30 @@ class TrainingDatasetMember(UUIDPk, Timestamps, Base):
     feature_snapshot_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("recommendation_features.id", ondelete="CASCADE"), nullable=False
     )
+
+
+class ModelEvaluation(UUIDPk, Timestamps, Base):
+    """An immutable out-of-time evaluation of a model against a dataset's
+    validation split, comparing it to the incumbent champion.
+
+    This is the mandatory artifact behind a gated promotion: the registry refuses
+    to promote a *loop-trained* model unless a ``passed_gate`` evaluation exists for
+    it. Global and append-only (grant withholds UPDATE/DELETE)."""
+
+    __tablename__ = "model_evaluations"
+
+    model_version_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("model_versions.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("training_datasets.id", ondelete="RESTRICT"), nullable=False
+    )
+    baseline_model_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("model_versions.id", ondelete="SET NULL")
+    )
+    split: Mapped[str] = mapped_column(String(20), nullable=False, default="validation")
+    metrics_json: Mapped[Optional[dict]] = mapped_column(JSONB)
+    comparison_json: Mapped[Optional[dict]] = mapped_column(JSONB)
+    verdict: Mapped[str] = mapped_column(String(30), nullable=False)
+    passed_gate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))

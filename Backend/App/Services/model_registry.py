@@ -26,12 +26,21 @@ from sqlalchemy.orm import Session
 from App.Core.context import Principal
 from App.Core.enums import AuditAction, ModelKind, ModelStatus
 from App.Core.errors import ConflictError, NotFoundError, ScoringUnavailable, ValidationError
-from App.Db.models import ModelVersion
+from App.Db.models import ModelEvaluation, ModelVersion
 from App.Services import audit_service
 
 # Kinds that must carry a servable artifact (a JSON scorecard); the heuristic is
 # code, so it must NOT reference an artifact.
 _ARTIFACT_REQUIRED = frozenset({ModelKind.TRAINED_GLOBAL, ModelKind.TRAINED_CALIBRATED})
+
+
+def _is_loop_trained(mv: ModelVersion) -> bool:
+    """A model produced by Velora's own learning loop — trained/calibrated from a
+    sealed training dataset. These are the models the promotion gate governs; an
+    externally-registered scorecard (operator-attested, no Velora dataset) and the
+    heuristic are exempt, so the bootstrap/no-labels path is unchanged."""
+    return (mv.model_kind in _ARTIFACT_REQUIRED
+            and (mv.training_data_snapshot_ref or "").startswith("dataset:"))
 
 
 def get_active_model(db: Session, *, company_id: Optional[uuid.UUID] = None) -> ModelVersion:
@@ -120,6 +129,20 @@ def promote_model(db: Session, principal: Principal, model_version_id: uuid.UUID
     target = get_model(db, model_version_id)
     if target.status == ModelStatus.ACTIVE:
         return target  # already serving
+
+    # Gate: a loop-trained model cannot reach production without a passing
+    # out-of-time evaluation (Phase 5). Hard invariant in the lifecycle authority.
+    if _is_loop_trained(target):
+        passed = db.execute(
+            select(ModelEvaluation).where(
+                ModelEvaluation.model_version_id == target.id,
+                ModelEvaluation.passed_gate.is_(True),
+            )
+        ).scalars().first()
+        if passed is None:
+            raise ConflictError(
+                "a dataset-trained model requires a passing evaluation before "
+                "promotion; run POST /models/{id}/evaluate first")
 
     incumbent = db.execute(
         select(ModelVersion).where(

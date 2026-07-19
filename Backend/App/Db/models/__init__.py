@@ -10,12 +10,14 @@ from App.Db.models.employee import (
 from App.Db.models.financial import ConsentRecord, FinancialObligation
 from App.Db.models.modeling import (
     LabelDefinition,
+    ModelEvaluation,
     TrainingDataset,
     TrainingDatasetMember,
 )
 from App.Db.models.outcomes import (
     AdvanceDelinquency,
     DelinquencyTransition,
+    OutcomeAlert,
     OutcomeLabel,
     RepaymentEvent,
 )
@@ -46,9 +48,11 @@ __all__ = [
     "AdvanceDelinquency",
     "DelinquencyTransition",
     "OutcomeLabel",
+    "OutcomeAlert",
     "LabelDefinition",
     "TrainingDataset",
     "TrainingDatasetMember",
+    "ModelEvaluation",
     "PolicyRules",
     "Recommendation",
     "RecommendationFeatures",

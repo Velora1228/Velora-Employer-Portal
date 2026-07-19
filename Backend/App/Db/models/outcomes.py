@@ -136,3 +136,19 @@ class OutcomeLabel(UUIDPk, TenantScoped, Timestamps, Base):
     recovery_ratio: Mapped[Optional[float]] = mapped_column(Numeric(6, 4))
     reason: Mapped[Optional[str]] = mapped_column(Text)
     provenance_json: Mapped[Optional[dict]] = mapped_column("provenance_json", JSONB)
+
+
+class OutcomeAlert(UUIDPk, TenantScoped, Timestamps, Base):
+    """An append-only monitoring finding for a tenant (M6 Phase 5): a threshold
+    breach on portfolio/outcome health, computed deterministically at an ``as_of``
+    date by ``monitoring_service`` and persisted for a dashboard/audit trail."""
+
+    __tablename__ = "outcome_alerts"
+
+    as_of: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    alert_type: Mapped[str] = mapped_column(Text, nullable=False)
+    severity: Mapped[str] = mapped_column(Text, nullable=False)  # info | warning | critical
+    metric: Mapped[Optional[str]] = mapped_column(Text)
+    value: Mapped[Optional[float]] = mapped_column(Numeric(12, 4))
+    threshold: Mapped[Optional[float]] = mapped_column(Numeric(12, 4))
+    detail_json: Mapped[Optional[dict]] = mapped_column(JSONB)

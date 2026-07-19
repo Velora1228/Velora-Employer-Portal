@@ -7,7 +7,7 @@ Label *reads* (history, coverage) are compliance/platform oversight
 lives under /ops.
 """
 import uuid
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, Query
 
@@ -26,7 +26,8 @@ from App.Schemas.outcome import (
     OutcomeLabelList,
     OutcomeLabelRead,
 )
-from App.Services import dataset_service, label_service
+from App.Schemas.performance import OutcomeAlertList, OutcomeAlertRead
+from App.Services import dataset_service, label_service, monitoring_service, performance_service
 
 router = APIRouter(tags=["outcomes"])
 
@@ -87,3 +88,29 @@ def list_datasets(caller: Caller = Depends(require(Permission.OUTCOME_READ))):
 def get_dataset(dataset_id: uuid.UUID,
                 caller: Caller = Depends(require(Permission.OUTCOME_READ))):
     return TrainingDatasetRead.model_validate(dataset_service.get(caller.db, dataset_id))
+
+
+@router.get("/datasets/{dataset_id}/champion-challenger")
+def champion_challenger(dataset_id: uuid.UUID, challenger: uuid.UUID = Query(...),
+                        split: str = Query("validation"),
+                        caller: Caller = Depends(require(Permission.OUTCOME_READ))
+                        ) -> Dict[str, Any]:
+    return performance_service.champion_challenger(
+        caller.db, dataset_id, challenger, split=split)
+
+
+# ---- analytics & alerts -----------------------------------------------------
+@router.get("/analytics/decision-quality")
+def decision_quality(caller: Caller = Depends(require(Permission.OUTCOME_READ)),
+                     definition_version: Optional[int] = Query(None)) -> Dict[str, Any]:
+    return performance_service.decision_quality(
+        caller.db, definition_version=definition_version,
+        company_id=caller.principal.company_id)
+
+
+@router.get("/alerts", response_model=OutcomeAlertList)
+def list_alerts(caller: Caller = Depends(require(Permission.OUTCOME_READ)),
+                limit: int = Query(100, ge=1, le=500)):
+    rows = monitoring_service.list_alerts(
+        caller.db, company_id=caller.principal.company_id, limit=limit)
+    return OutcomeAlertList(items=[OutcomeAlertRead.model_validate(r) for r in rows])
