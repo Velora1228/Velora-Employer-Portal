@@ -8,7 +8,11 @@ from App.Db.models.employee import (
     EmploymentHistoryEvent,
 )
 from App.Db.models.financial import ConsentRecord, FinancialObligation
-from App.Db.models.outcomes import RepaymentEvent
+from App.Db.models.outcomes import (
+    AdvanceDelinquency,
+    DelinquencyTransition,
+    RepaymentEvent,
+)
 from App.Db.models.policy import PolicyRules
 from App.Db.models.request import (
     Recommendation,
@@ -33,6 +37,8 @@ __all__ = [
     "ConsentRecord",
     "FinancialObligation",
     "RepaymentEvent",
+    "AdvanceDelinquency",
+    "DelinquencyTransition",
     "PolicyRules",
     "Recommendation",
     "RecommendationFeatures",

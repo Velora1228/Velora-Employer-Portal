@@ -46,6 +46,7 @@ class Permission:
     # operations; outcome & model-performance reads are compliance oversight.
     REPAYMENT_RECORD = "repayment:record"  # post / reverse payments
     REPAYMENT_ADJUST = "repayment:adjust"  # waive / write-off (loss decision)
+    OPS_RUN = "ops:run"                    # trigger as-of recomputes (platform op)
 
 
 # The full catalog — used by super_admin and by tests to assert the map is total.

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends
 
 from App.Api.Deps import Caller, require
 from App.Core.rbac import Permission
+from App.Schemas.outcome import DelinquencyRead
 from App.Schemas.repayment import (
     PaymentCreate,
     ReasonRequest,
@@ -21,7 +22,7 @@ from App.Schemas.repayment import (
     RepaymentScheduleRead,
     WaiveRequest,
 )
-from App.Services import settlement_service
+from App.Services import delinquency_service, settlement_service
 
 router = APIRouter(prefix="/advances", tags=["repayments"])
 
@@ -77,3 +78,10 @@ def get_ledger(recommendation_id: uuid.UUID,
                caller: Caller = Depends(require(Permission.REQUEST_READ))):
     rows = settlement_service.ledger(caller.db, recommendation_id)
     return RepaymentEventList(items=[RepaymentEventRead.model_validate(r) for r in rows])
+
+
+@router.get("/{recommendation_id}/delinquency", response_model=DelinquencyRead)
+def get_delinquency(recommendation_id: uuid.UUID,
+                    caller: Caller = Depends(require(Permission.REQUEST_READ))):
+    return DelinquencyRead.model_validate(
+        delinquency_service.state_for(caller.db, recommendation_id))

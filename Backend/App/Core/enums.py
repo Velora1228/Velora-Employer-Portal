@@ -105,6 +105,22 @@ class RepaymentEventType(str, Enum):
     WRITE_OFF = "write_off"                  # terminal loss; closes the advance
 
 
+class DelinquencyState(str, Enum):
+    """Current delinquency bucket of a disbursed advance, derived deterministically
+    from the schedule + ledger at an ``as_of`` date. ``settled``/``written_off``
+    are terminal. "Default" is tracked separately as the sticky ``ever_defaulted``
+    flag (worst-ever DPD ≥ threshold), which is cadence-independent even if a loan
+    later cures. Added in migration 0010."""
+
+    CURRENT = "current"
+    DPD_1_29 = "dpd_1_29"
+    DPD_30_59 = "dpd_30_59"
+    DPD_60_89 = "dpd_60_89"
+    DPD_90_PLUS = "dpd_90_plus"
+    SETTLED = "settled"
+    WRITTEN_OFF = "written_off"
+
+
 class ModelStatus(str, Enum):
     SHADOW = "shadow"
     ACTIVE = "active"
@@ -160,6 +176,7 @@ PG_ENUMS = {
     "consent_type": ConsentType,
     "repayment_status": RepaymentStatus,
     "repayment_event_type": RepaymentEventType,
+    "delinquency_state": DelinquencyState,
     "model_status": ModelStatus,
     "model_kind": ModelKind,
     "employment_event_type": EmploymentEventType,

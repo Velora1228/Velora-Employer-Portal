@@ -8,6 +8,7 @@ from App.Api.V1 import (
     Employees,
     Health,
     Models,
+    Ops,
     Policies,
     Repayments,
     Requests,
@@ -25,3 +26,4 @@ api_router.include_router(Requests.router)
 api_router.include_router(Repayments.router)
 api_router.include_router(Models.router)
 api_router.include_router(Compliance.router)
+api_router.include_router(Ops.router)
