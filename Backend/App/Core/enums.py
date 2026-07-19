@@ -94,6 +94,17 @@ class RepaymentStatus(str, Enum):
     WAIVED = "waived"
 
 
+class RepaymentEventType(str, Enum):
+    """Append-only cash-ledger event kinds (M6). The ledger is the source of
+    truth; ``repayment_records`` status/amount_paid are a derived projection of
+    these events. Added in migration 0009."""
+
+    PAYMENT_POSTED = "payment_posted"
+    PAYMENT_REVERSED = "payment_reversed"    # nullifies a prior payment (reverses_event_id)
+    WAIVER = "waiver"                        # employer forgives owed amount
+    WRITE_OFF = "write_off"                  # terminal loss; closes the advance
+
+
 class ModelStatus(str, Enum):
     SHADOW = "shadow"
     ACTIVE = "active"
@@ -148,6 +159,7 @@ PG_ENUMS = {
     "obligation_status": ObligationStatus,
     "consent_type": ConsentType,
     "repayment_status": RepaymentStatus,
+    "repayment_event_type": RepaymentEventType,
     "model_status": ModelStatus,
     "model_kind": ModelKind,
     "employment_event_type": EmploymentEventType,

@@ -40,6 +40,12 @@ class Permission:
     EMPLOYEE_WRITE = "employee:write"      # create / update
     EMPLOYEE_IMPORT = "employee:import"    # CSV bulk upsert
     EMPLOYEE_MANAGE = "employee:manage"    # deactivate / archive lifecycle
+    # M6 outcome loop. Recording repayments is a finance operation; waiving /
+    # writing off is a loss decision (separation of duties). Portfolio analytics
+    # are for employers; label/dataset/training/ops are platform (super_admin)
+    # operations; outcome & model-performance reads are compliance oversight.
+    REPAYMENT_RECORD = "repayment:record"  # post / reverse payments
+    REPAYMENT_ADJUST = "repayment:adjust"  # waive / write-off (loss decision)
 
 
 # The full catalog — used by super_admin and by tests to assert the map is total.
@@ -82,6 +88,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.RECOMMENDATION_READ,
             Permission.POLICY_READ,
             Permission.EMPLOYEE_READ,
+            Permission.REPAYMENT_RECORD,
         }
     ),
     UserRole.COMPANY_ADMIN: frozenset(
@@ -97,6 +104,8 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.EMPLOYEE_WRITE,
             Permission.EMPLOYEE_IMPORT,
             Permission.EMPLOYEE_MANAGE,
+            Permission.REPAYMENT_RECORD,
+            Permission.REPAYMENT_ADJUST,
         }
     ),
     UserRole.COMPLIANCE_OFFICER: frozenset(
