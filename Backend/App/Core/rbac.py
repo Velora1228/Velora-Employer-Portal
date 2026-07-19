@@ -47,6 +47,8 @@ class Permission:
     REPAYMENT_RECORD = "repayment:record"  # post / reverse payments
     REPAYMENT_ADJUST = "repayment:adjust"  # waive / write-off (loss decision)
     OPS_RUN = "ops:run"                    # trigger as-of recomputes (platform op)
+    OUTCOME_READ = "outcome:read"          # labels, coverage, model performance
+    LABEL_MANAGE = "label:manage"          # publish label definitions (platform)
 
 
 # The full catalog — used by super_admin and by tests to assert the map is total.
@@ -118,6 +120,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.AUDIT_READ,
             Permission.EMPLOYEE_READ,
             Permission.MODEL_READ,
+            Permission.OUTCOME_READ,
         }
     ),
     # super_admin holds every permission (platform role).

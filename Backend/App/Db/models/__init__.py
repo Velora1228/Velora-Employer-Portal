@@ -8,9 +8,11 @@ from App.Db.models.employee import (
     EmploymentHistoryEvent,
 )
 from App.Db.models.financial import ConsentRecord, FinancialObligation
+from App.Db.models.modeling import LabelDefinition
 from App.Db.models.outcomes import (
     AdvanceDelinquency,
     DelinquencyTransition,
+    OutcomeLabel,
     RepaymentEvent,
 )
 from App.Db.models.policy import PolicyRules
@@ -39,6 +41,8 @@ __all__ = [
     "RepaymentEvent",
     "AdvanceDelinquency",
     "DelinquencyTransition",
+    "OutcomeLabel",
+    "LabelDefinition",
     "PolicyRules",
     "Recommendation",
     "RecommendationFeatures",

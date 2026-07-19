@@ -14,10 +14,15 @@ import uuid
 from typing import Optional
 
 from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from App.Core.enums import DataSource, DelinquencyState, RepaymentEventType
+from App.Core.enums import (
+    DataSource,
+    DelinquencyState,
+    LabelOutcome,
+    RepaymentEventType,
+)
 from App.Db.base import Base, TenantScoped, Timestamps, UUIDPk
 from App.Db.models._types import pg_enum
 
@@ -101,3 +106,33 @@ class DelinquencyTransition(UUIDPk, TenantScoped, Timestamps, Base):
         pg_enum(DelinquencyState, "delinquency_state"), nullable=False
     )
     days_past_due: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class OutcomeLabel(UUIDPk, TenantScoped, Timestamps, Base):
+    """An immutable, versioned label snapshot for one funded advance.
+
+    Labels evolve as an advance matures (``censored`` → ``good``/``bad``); each
+    generation appends a new snapshot only when the outcome changes, so the full
+    history is retained and auditable. ``label_definition_version`` and
+    ``provenance_json`` make every label explainable and reproducible; training
+    reads the latest *mature* snapshot per recommendation. Append-only."""
+
+    __tablename__ = "outcome_labels"
+
+    recommendation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("recommendations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    label_definition_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("label_definitions.id", ondelete="RESTRICT"), nullable=False
+    )
+    label_definition_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    outcome: Mapped[LabelOutcome] = mapped_column(
+        pg_enum(LabelOutcome, "label_outcome"), nullable=False
+    )
+    is_mature: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    as_of: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    matured_at: Mapped[Optional[datetime.date]] = mapped_column(Date)
+    observed_dpd: Mapped[Optional[int]] = mapped_column(Integer)
+    recovery_ratio: Mapped[Optional[float]] = mapped_column(Numeric(6, 4))
+    reason: Mapped[Optional[str]] = mapped_column(Text)
+    provenance_json: Mapped[Optional[dict]] = mapped_column("provenance_json", JSONB)

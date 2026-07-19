@@ -121,6 +121,17 @@ class DelinquencyState(str, Enum):
     WRITTEN_OFF = "written_off"
 
 
+class LabelOutcome(str, Enum):
+    """The supervised target for a funded advance (M6). ``censored`` = not yet
+    mature (outcome unknown, excluded from training); ``indeterminate`` = mature
+    but not cleanly good/bad. Added in migration 0011."""
+
+    GOOD = "good"
+    BAD = "bad"
+    INDETERMINATE = "indeterminate"
+    CENSORED = "censored"
+
+
 class ModelStatus(str, Enum):
     SHADOW = "shadow"
     ACTIVE = "active"
@@ -177,6 +188,7 @@ PG_ENUMS = {
     "repayment_status": RepaymentStatus,
     "repayment_event_type": RepaymentEventType,
     "delinquency_state": DelinquencyState,
+    "label_outcome": LabelOutcome,
     "model_status": ModelStatus,
     "model_kind": ModelKind,
     "employment_event_type": EmploymentEventType,

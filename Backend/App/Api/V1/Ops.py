@@ -10,8 +10,13 @@ from fastapi import APIRouter, Depends
 
 from App.Api.Deps import Caller, require
 from App.Core.rbac import Permission
-from App.Schemas.outcome import RecomputeRequest, RecomputeSummaryRead
-from App.Services import delinquency_service
+from App.Schemas.outcome import (
+    LabelGenerateRequest,
+    LabelGenerateSummary,
+    RecomputeRequest,
+    RecomputeSummaryRead,
+)
+from App.Services import delinquency_service, label_service
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 
@@ -24,3 +29,15 @@ def recompute_delinquency(body: RecomputeRequest,
     return RecomputeSummaryRead(
         as_of=summary.as_of, evaluated=summary.evaluated,
         transitioned=summary.transitioned)
+
+
+@router.post("/labels/generate", response_model=LabelGenerateSummary)
+def generate_labels(body: LabelGenerateRequest,
+                    caller: Caller = Depends(require(Permission.OPS_RUN))):
+    summary = label_service.generate(
+        caller.db, body.as_of, definition_version=body.definition_version,
+        company_id=body.company_id)
+    return LabelGenerateSummary(
+        as_of=summary.as_of, definition_version=summary.definition_version,
+        evaluated=summary.evaluated, labeled=summary.labeled,
+        by_outcome=summary.by_outcome)
