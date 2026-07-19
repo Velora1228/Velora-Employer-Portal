@@ -49,6 +49,8 @@ class Permission:
     OPS_RUN = "ops:run"                    # trigger as-of recomputes (platform op)
     OUTCOME_READ = "outcome:read"          # labels, coverage, model performance
     LABEL_MANAGE = "label:manage"          # publish label definitions (platform)
+    DATASET_MANAGE = "dataset:manage"      # build training datasets (platform)
+    TRAINING_RUN = "training:run"          # train / evaluate / calibrate (platform)
 
 
 # The full catalog — used by super_admin and by tests to assert the map is total.

@@ -92,6 +92,9 @@ def _clean(migrate_engine, _migrated):
         # label_definitions is global (M6) — like model_versions the companies
         # CASCADE misses it; reset to the seeded active v1 so label/training tests
         # start from one canonical definition.
+        # training_datasets is global too (cascades to members); reset it before
+        # re-seeding label_definitions since members FK-reference labels.
+        conn.execute(text("TRUNCATE training_datasets RESTART IDENTITY CASCADE"))
         conn.execute(text("TRUNCATE label_definitions RESTART IDENTITY CASCADE"))
         conn.execute(text(
             "INSERT INTO label_definitions (version, is_active, config_json, notes) "

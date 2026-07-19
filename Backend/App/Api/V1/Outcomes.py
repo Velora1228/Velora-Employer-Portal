@@ -13,6 +13,11 @@ from fastapi import APIRouter, Depends, Query
 
 from App.Api.Deps import Caller, require
 from App.Core.rbac import Permission
+from App.Schemas.dataset import (
+    DatasetBuildRequest,
+    TrainingDatasetList,
+    TrainingDatasetRead,
+)
 from App.Schemas.outcome import (
     LabelCoverageRead,
     LabelDefinitionList,
@@ -21,7 +26,7 @@ from App.Schemas.outcome import (
     OutcomeLabelList,
     OutcomeLabelRead,
 )
-from App.Services import label_service
+from App.Services import dataset_service, label_service
 
 router = APIRouter(tags=["outcomes"])
 
@@ -58,3 +63,27 @@ def publish_label_definition(body: LabelDefinitionPublish,
     d = label_service.publish_definition(
         caller.db, caller.principal, body.config, notes=body.notes)
     return LabelDefinitionRead.model_validate(d)
+
+
+# ---- training datasets ------------------------------------------------------
+@router.post("/datasets", response_model=TrainingDatasetRead, status_code=201)
+def build_dataset(body: DatasetBuildRequest,
+                  caller: Caller = Depends(require(Permission.DATASET_MANAGE))):
+    d = dataset_service.build(
+        caller.db, caller.principal, split_at=body.split_at,
+        label_definition_version=body.label_definition_version,
+        from_date=body.from_date, to_date=body.to_date,
+        dataset_label=body.dataset_label, min_class_count=body.min_class_count)
+    return TrainingDatasetRead.model_validate(d)
+
+
+@router.get("/datasets", response_model=TrainingDatasetList)
+def list_datasets(caller: Caller = Depends(require(Permission.OUTCOME_READ))):
+    rows = dataset_service.list_datasets(caller.db)
+    return TrainingDatasetList(items=[TrainingDatasetRead.model_validate(r) for r in rows])
+
+
+@router.get("/datasets/{dataset_id}", response_model=TrainingDatasetRead)
+def get_dataset(dataset_id: uuid.UUID,
+                caller: Caller = Depends(require(Permission.OUTCOME_READ))):
+    return TrainingDatasetRead.model_validate(dataset_service.get(caller.db, dataset_id))
