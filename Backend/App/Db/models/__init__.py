@@ -8,6 +8,19 @@ from App.Db.models.employee import (
     EmploymentHistoryEvent,
 )
 from App.Db.models.financial import ConsentRecord, FinancialObligation
+from App.Db.models.modeling import (
+    LabelDefinition,
+    ModelEvaluation,
+    TrainingDataset,
+    TrainingDatasetMember,
+)
+from App.Db.models.outcomes import (
+    AdvanceDelinquency,
+    DelinquencyTransition,
+    OutcomeAlert,
+    OutcomeLabel,
+    RepaymentEvent,
+)
 from App.Db.models.policy import PolicyRules
 from App.Db.models.request import (
     Recommendation,
@@ -31,6 +44,15 @@ __all__ = [
     "EmploymentHistoryEvent",
     "ConsentRecord",
     "FinancialObligation",
+    "RepaymentEvent",
+    "AdvanceDelinquency",
+    "DelinquencyTransition",
+    "OutcomeLabel",
+    "OutcomeAlert",
+    "LabelDefinition",
+    "TrainingDataset",
+    "TrainingDatasetMember",
+    "ModelEvaluation",
     "PolicyRules",
     "Recommendation",
     "RecommendationFeatures",

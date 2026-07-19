@@ -94,6 +94,44 @@ class RepaymentStatus(str, Enum):
     WAIVED = "waived"
 
 
+class RepaymentEventType(str, Enum):
+    """Append-only cash-ledger event kinds (M6). The ledger is the source of
+    truth; ``repayment_records`` status/amount_paid are a derived projection of
+    these events. Added in migration 0009."""
+
+    PAYMENT_POSTED = "payment_posted"
+    PAYMENT_REVERSED = "payment_reversed"    # nullifies a prior payment (reverses_event_id)
+    WAIVER = "waiver"                        # employer forgives owed amount
+    WRITE_OFF = "write_off"                  # terminal loss; closes the advance
+
+
+class DelinquencyState(str, Enum):
+    """Current delinquency bucket of a disbursed advance, derived deterministically
+    from the schedule + ledger at an ``as_of`` date. ``settled``/``written_off``
+    are terminal. "Default" is tracked separately as the sticky ``ever_defaulted``
+    flag (worst-ever DPD ≥ threshold), which is cadence-independent even if a loan
+    later cures. Added in migration 0010."""
+
+    CURRENT = "current"
+    DPD_1_29 = "dpd_1_29"
+    DPD_30_59 = "dpd_30_59"
+    DPD_60_89 = "dpd_60_89"
+    DPD_90_PLUS = "dpd_90_plus"
+    SETTLED = "settled"
+    WRITTEN_OFF = "written_off"
+
+
+class LabelOutcome(str, Enum):
+    """The supervised target for a funded advance (M6). ``censored`` = not yet
+    mature (outcome unknown, excluded from training); ``indeterminate`` = mature
+    but not cleanly good/bad. Added in migration 0011."""
+
+    GOOD = "good"
+    BAD = "bad"
+    INDETERMINATE = "indeterminate"
+    CENSORED = "censored"
+
+
 class ModelStatus(str, Enum):
     SHADOW = "shadow"
     ACTIVE = "active"
@@ -148,6 +186,9 @@ PG_ENUMS = {
     "obligation_status": ObligationStatus,
     "consent_type": ConsentType,
     "repayment_status": RepaymentStatus,
+    "repayment_event_type": RepaymentEventType,
+    "delinquency_state": DelinquencyState,
+    "label_outcome": LabelOutcome,
     "model_status": ModelStatus,
     "model_kind": ModelKind,
     "employment_event_type": EmploymentEventType,

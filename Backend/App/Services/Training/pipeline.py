@@ -1,10 +1,16 @@
-"""The distillation training pipeline (pure Python, deterministic).
+"""The training pipeline (pure Python, deterministic).
 
-Reads frozen feature vectors from ``recommendation_features`` (run as super_admin
-so it spans tenants for a global model), fits a linear scorecard in logit space by
-gradient descent, then validates and registers it as a *shadow* model. Real
-repayment labels (M6) will replace the distillation target with actual outcomes;
-nothing else in the pipeline changes.
+Two paths share one linear-scorecard fitter and one registration step:
+
+* **Distillation** (M5, cold-start) — fits to the heuristic's own probabilities.
+  Kept for when too few real labels have matured to train a credible model.
+* **Supervised on labels** (M6) — fits to real repayment outcomes drawn from an
+  immutable ``training_datasets`` manifest (train split only), with class
+  weighting for the rare class and a minimum-per-class gate that refuses to
+  register a model on too little signal (the heuristic then stays champion).
+
+Both register a *shadow* model — promotion stays a deliberate, evaluation-gated
+step (Phase 5). Serving stays dependency-free; this stays pure Python.
 """
 import math
 import uuid
@@ -18,11 +24,16 @@ from App.Core.context import Principal
 from App.Core.enums import ModelKind
 from App.Core.errors import ValidationError
 from App.Db.models import ModelVersion, RecommendationFeatures
-from App.Services import artifact_store, feature_library, model_registry
+from App.Services import artifact_store, dataset_service, feature_library, metrics, model_registry
 from App.Services.Scoring.heuristic import HeuristicProvider
 
 FEATURES: List[str] = list(feature_library.SCORECARD_FEATURES)
 _EPS = 1e-4
+
+# Minimum matured labels of EACH class in the train split to register a supervised
+# model. Below this the pipeline refuses and the heuristic remains champion — no
+# pretend model on too little signal.
+MIN_TRAIN_PER_CLASS = 1
 
 
 @dataclass
@@ -153,4 +164,105 @@ def train_distilled(
         artifact_uri=uri, feature_lib_version=feature_lib_version,
         training_data_snapshot_ref="recommendation_features:n=%d" % len(snapshots),
         metrics=metrics,
+    )
+
+
+# ---- supervised fit on real labels (M6) -------------------------------------
+def fit_labels(
+    vectors: List[Dict[str, Any]], labels: List[bool],
+    *, iters: int = 1500, lr: float = 0.3, l2: float = 1e-4, class_weight: bool = True,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Deterministic weighted logistic-regression fit (cross-entropy) on binary
+    outcomes. ``label`` True = GOOD (positive class = probability_of_repayment).
+    Class weighting counters the rare class so it isn't ignored. Standardized
+    internally, then folded back to raw-feature weights for dependency-free
+    serving — same artifact shape as the distilled scorecard."""
+    n = len(vectors)
+    if n == 0:
+        raise ValidationError("no training samples")
+    X = [[_num(v.get(f)) for f in FEATURES] for v in vectors]
+    y = [1.0 if lab else 0.0 for lab in labels]
+    n_pos = sum(y)
+    n_neg = n - n_pos
+    if n_pos == 0 or n_neg == 0:
+        raise ValidationError("training split must contain both good and bad labels")
+    if class_weight:
+        w_pos, w_neg = n / (2 * n_pos), n / (2 * n_neg)
+    else:
+        w_pos = w_neg = 1.0
+    sw = [w_pos if yi == 1.0 else w_neg for yi in y]
+    w_total = sum(sw)
+
+    mean = [sum(row[j] for row in X) / n for j in range(len(FEATURES))]
+    std = []
+    for j in range(len(FEATURES)):
+        var = sum((row[j] - mean[j]) ** 2 for row in X) / n
+        std.append(math.sqrt(var) or 1.0)
+    Xs = [[(row[j] - mean[j]) / std[j] for j in range(len(FEATURES))] for row in X]
+
+    w = [0.0] * len(FEATURES)
+    b = 0.0
+    for _ in range(iters):
+        gb = 0.0
+        gw = [0.0] * len(FEATURES)
+        for i in range(n):
+            p = metrics.sigmoid(b + sum(w[j] * Xs[i][j] for j in range(len(FEATURES))))
+            err = (p - y[i]) * sw[i]
+            gb += err
+            for j in range(len(FEATURES)):
+                gw[j] += err * Xs[i][j]
+        b -= lr * (gb / w_total)
+        for j in range(len(FEATURES)):
+            w[j] -= lr * (gw[j] / w_total + l2 * w[j])
+
+    intercept = b - sum(w[j] * mean[j] / std[j] for j in range(len(FEATURES)))
+    weights = {FEATURES[j]: round(w[j] / std[j], 8) for j in range(len(FEATURES))}
+    scorecard = {"intercept": round(intercept, 8), "weights": weights}
+
+    probs = [metrics.sigmoid(intercept + sum(weights[FEATURES[j]] * X[i][j]
+             for j in range(len(FEATURES)))) for i in range(n)]
+    ylab = [int(v) for v in y]
+    m = {
+        "method": "supervised", "n_samples": n,
+        "n_good": int(n_pos), "n_bad": int(n_neg),
+        "train_auc": metrics.auc(probs, ylab), "train_log_loss": metrics.log_loss(probs, ylab),
+        "train_brier": metrics.brier(probs, ylab),
+    }
+    return scorecard, m
+
+
+def train_on_dataset(
+    db: Session, principal: Principal, dataset_id: uuid.UUID, *,
+    store: Optional[artifact_store.ArtifactStore] = None,
+    version_label: Optional[str] = None,
+    min_per_class: int = MIN_TRAIN_PER_CLASS,
+) -> ModelVersion:
+    """Train a supervised scorecard from a sealed dataset's train split and
+    register it as a shadow model. Refuses on too little signal (gate)."""
+    dataset = dataset_service.get(db, dataset_id)
+    rows = dataset_service.training_rows(db, dataset_id, split="train")
+    n_good = sum(1 for _, good in rows if good)
+    n_bad = len(rows) - n_good
+    if n_good < min_per_class or n_bad < min_per_class:
+        raise ValidationError(
+            "insufficient matured labels to train (train good=%d, bad=%d; need >= %d "
+            "of each) — heuristic remains champion" % (n_good, n_bad, min_per_class))
+
+    vectors = [v for v, _ in rows]
+    labels = [good for _, good in rows]
+    scorecard, m = fit_labels(vectors, labels)
+    scorecard["feature_lib_version"] = dataset.feature_lib_version
+    scorecard["trained_on"] = "labels"
+    scorecard["dataset_id"] = str(dataset.id)
+    feature_library.validate_scorecard(scorecard)
+    m["dataset_id"] = str(dataset.id)
+    m["dataset_label"] = dataset.dataset_label
+
+    store = store or artifact_store.default_store()
+    label = version_label or ("labeled-scorecard-%s" % uuid.uuid4().hex[:8])
+    uri = artifact_store.put_json(store, "models/%s.json" % label, scorecard)
+    return model_registry.register_model(
+        db, principal, version_label=label, model_kind=ModelKind.TRAINED_GLOBAL,
+        artifact_uri=uri, feature_lib_version=dataset.feature_lib_version,
+        training_data_snapshot_ref="dataset:%s" % dataset.id, metrics=m,
     )

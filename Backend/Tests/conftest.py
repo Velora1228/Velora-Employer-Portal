@@ -27,6 +27,15 @@ from App.Core.config import settings  # noqa: E402
 _RESET_TABLES = "companies"
 
 
+def _label_def_json():
+    """The seeded label definition config as JSON (kept in sync with 0011/defaults)."""
+    import json
+
+    from App.Core.label_defaults import DEFAULT_LABEL_DEFINITION
+
+    return json.dumps(DEFAULT_LABEL_DEFINITION)
+
+
 @pytest.fixture(scope="session")
 def migrate_engine():
     engine = create_engine(settings.migrate_database_url, future=True)
@@ -80,6 +89,18 @@ def _clean(migrate_engine, _migrated):
             "INSERT INTO model_versions "
             "(version_label, model_kind, status, feature_lib_version) "
             "VALUES ('heuristic-v0', 'heuristic', 'active', '0.0.0')"))
+        # label_definitions is global (M6) — like model_versions the companies
+        # CASCADE misses it; reset to the seeded active v1 so label/training tests
+        # start from one canonical definition.
+        # Global M6 modelling tables (cascade to their children); reset before
+        # re-seeding label_definitions since members/evaluations FK-reference them.
+        conn.execute(text("TRUNCATE model_evaluations RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE training_datasets RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE label_definitions RESTART IDENTITY CASCADE"))
+        conn.execute(text(
+            "INSERT INTO label_definitions (version, is_active, config_json, notes) "
+            "VALUES (1, true, CAST(:cfg AS jsonb), 'seeded default (M6)')"),
+            {"cfg": _label_def_json()})
     yield
 
 
