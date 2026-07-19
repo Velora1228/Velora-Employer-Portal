@@ -47,6 +47,7 @@ class Permission:
     REPAYMENT_RECORD = "repayment:record"  # post / reverse payments
     REPAYMENT_ADJUST = "repayment:adjust"  # waive / write-off (loss decision)
     OPS_RUN = "ops:run"                    # trigger as-of recomputes (platform op)
+    PORTFOLIO_READ = "portfolio:read"      # employer portfolio analytics
     OUTCOME_READ = "outcome:read"          # labels, coverage, model performance
     LABEL_MANAGE = "label:manage"          # publish label definitions (platform)
     DATASET_MANAGE = "dataset:manage"      # build training datasets (platform)
@@ -84,6 +85,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.EMPLOYEE_READ,
             Permission.EMPLOYEE_WRITE,
             Permission.EMPLOYEE_IMPORT,
+            Permission.PORTFOLIO_READ,
         }
     ),
     UserRole.FINANCE_OFFICER: frozenset(
@@ -94,6 +96,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.POLICY_READ,
             Permission.EMPLOYEE_READ,
             Permission.REPAYMENT_RECORD,
+            Permission.PORTFOLIO_READ,
         }
     ),
     UserRole.COMPANY_ADMIN: frozenset(
@@ -111,6 +114,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.EMPLOYEE_MANAGE,
             Permission.REPAYMENT_RECORD,
             Permission.REPAYMENT_ADJUST,
+            Permission.PORTFOLIO_READ,
         }
     ),
     UserRole.COMPLIANCE_OFFICER: frozenset(
@@ -123,6 +127,7 @@ ROLE_PERMISSIONS: Dict[UserRole, FrozenSet[str]] = {
             Permission.EMPLOYEE_READ,
             Permission.MODEL_READ,
             Permission.OUTCOME_READ,
+            Permission.PORTFOLIO_READ,
         }
     ),
     # super_admin holds every permission (platform role).
