@@ -1,0 +1,59 @@
+.page { display: flex; flex-direction: column; gap: var(--space-lg); }
+
+.intro { display: flex; flex-direction: column; gap: 0.125rem; }
+.introTitle { font-size: var(--text-xl); font-weight: var(--fw-semibold); color: var(--ink); letter-spacing: -0.012em; }
+.introSub { font-size: var(--text-sm); color: var(--muted); max-width: 70ch; }
+
+/* Tab panel grids */
+.grid2 { display: grid; gap: var(--space-lg); grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.grid2 .span2 { grid-column: 1 / -1; }
+
+.body { padding: var(--space-xs) 0 var(--space-2xs); }
+
+/* Exposure block (Overview) */
+.exposure { display: flex; flex-direction: column; gap: 0.375rem; }
+.exposureLabel { font-size: var(--text-sm); color: var(--muted); font-weight: var(--fw-medium); display: flex; align-items: center; gap: 0.375rem; }
+.exposureValue { font-family: var(--font-mono); font-size: var(--text-3xl); font-weight: var(--fw-semibold); color: var(--ink); letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.ceiling { display: flex; flex-direction: column; gap: 0.375rem; margin-top: var(--space-xs); }
+.ceilingMeta { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--muted); }
+.ceilingMeta strong { color: var(--ink-2); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
+.meter { height: 6px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.meterFill { height: 100%; border-radius: var(--radius-pill); background: var(--brand); }
+.meterFill[data-tone="caution"] { background: var(--caution-solid); }
+.meterFill[data-tone="critical"] { background: var(--critical-solid); }
+
+/* Metric grid (shared) */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-md) var(--space-lg); }
+.metric { display: flex; flex-direction: column; gap: 0.1875rem; min-width: 0; }
+.metricLabel { font-size: var(--text-xs); color: var(--muted); display: flex; align-items: center; gap: 0.25rem; }
+.metricValue { font-size: var(--text-xl); font-weight: var(--fw-semibold); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.012em; }
+.metricValue[data-tone="positive"] { color: var(--positive-fg); }
+.metricValue[data-tone="caution"] { color: var(--caution-fg); }
+.metricValue[data-tone="critical"] { color: var(--critical-fg); }
+.metricNull { font-size: var(--text-md); font-weight: var(--fw-medium); color: var(--faint); }
+.metricSub { font-size: var(--text-xs); color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* Repayment breakdown segmented bar */
+.breakdown { display: flex; flex-direction: column; gap: var(--space-sm); }
+.breakdownBar { display: flex; gap: 2px; height: 0.875rem; }
+.bseg { min-width: 0.5rem; border-radius: 3px; }
+.bseg:first-child { border-top-left-radius: var(--radius-sm); border-bottom-left-radius: var(--radius-sm); }
+.bseg:last-child { border-top-right-radius: var(--radius-sm); border-bottom-right-radius: var(--radius-sm); }
+.breakdownLegend { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
+.blegend { display: inline-flex; align-items: center; gap: 0.4375rem; font-size: var(--text-xs); color: var(--ink-2); }
+.blegendDot { width: 0.625rem; height: 0.625rem; border-radius: 3px; }
+.blegendVal { color: var(--ink); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+
+/* Top exposures list */
+.expList { display: flex; flex-direction: column; }
+.expRow { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) 0; border-top: 1px solid var(--border-faint); }
+.expRow:first-child { border-top: none; }
+.expRank { flex: none; width: 1.5rem; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
+.expMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.0625rem; }
+.expName { font-size: var(--text-sm); font-weight: var(--fw-medium); color: var(--ink); }
+.expDept { font-size: var(--text-xs); color: var(--muted); }
+.expAmt { font-size: var(--text-sm); font-weight: var(--fw-semibold); color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.note { font-size: var(--text-xs); color: var(--muted); line-height: var(--lh-body); margin-top: var(--space-sm); }
+.surfaceState { display: grid; place-items: center; min-height: 55vh; padding: var(--space-xl); }

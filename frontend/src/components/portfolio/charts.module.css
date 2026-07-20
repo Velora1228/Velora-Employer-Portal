@@ -1,0 +1,76 @@
+/* ============================================================================
+   Portfolio chart primitives — hand-built SVG/CSS, theme-aware via tokens.
+   Every chart pairs its visual with a visually-hidden data table for a11y.
+   ========================================================================== */
+
+.figure { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0; }
+
+/* ---- Area chart --------------------------------------------------------- */
+.areaHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+.areaMax { font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.areaLatest { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.areaLatest strong { color: var(--ink); font-weight: var(--fw-semibold); }
+
+.canvas { position: relative; width: 100%; }
+.svg { display: block; width: 100%; height: 100%; }
+.grid { stroke: var(--border-faint); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.areaFill { fill: url(#areaGrad); }
+.areaLine { fill: none; stroke: var(--brand); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.gradStop0 { stop-color: var(--brand); stop-opacity: 0.20; }
+.gradStop1 { stop-color: var(--brand); stop-opacity: 0; }
+.marker {
+  position: absolute;
+  width: 0.5rem; height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--surface);
+  transform: translate(-50%, -50%);
+}
+.xaxis { display: flex; justify-content: space-between; font-size: var(--text-2xs); color: var(--faint); font-variant-numeric: tabular-nums; }
+.xtick { flex: 1; text-align: center; }
+.xtick:first-child { text-align: left; }
+.xtick:last-child { text-align: right; }
+
+/* ---- Vertical bars ------------------------------------------------------ */
+.vbars { display: flex; align-items: stretch; gap: 3px; width: 100%; }
+.vbarCol { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.375rem; min-width: 0; }
+.vbarTrack { flex: 1; width: 100%; min-height: 0; display: flex; align-items: flex-end; }
+.vbar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--bar);
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+.vbarCol:hover .vbar { filter: brightness(1.08); }
+.vbarLabel { font-size: var(--text-2xs); color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* ---- Horizontal bar list ------------------------------------------------ */
+.barList { display: flex; flex-direction: column; gap: var(--space-md); }
+.barRow { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: baseline; }
+.barLabel { font-size: var(--text-sm); color: var(--ink-2); font-weight: var(--fw-medium); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barValue { font-size: var(--text-sm); color: var(--ink); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.barSub { font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.barTrackRow { grid-column: 1 / -1; height: 0.5rem; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.barFill { height: 100%; border-radius: var(--radius-pill); background: var(--bar, var(--brand)); }
+.barNull { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--faint); font-style: italic; }
+
+/* ---- Roll-rate matrix --------------------------------------------------- */
+.matrixScroll { overflow-x: auto; }
+.matrix { border-collapse: collapse; width: 100%; min-width: 34rem; font-variant-numeric: tabular-nums; }
+.matrix caption { text-align: left; font-size: var(--text-xs); color: var(--muted); padding-bottom: var(--space-sm); }
+.matrix th { font-size: var(--text-xs); font-weight: var(--fw-medium); color: var(--muted); padding: var(--space-2xs) var(--space-xs); text-align: center; white-space: nowrap; }
+.matrix th[scope="row"] { text-align: right; color: var(--ink-2); }
+.corner { color: var(--faint) !important; font-weight: var(--fw-regular) !important; text-align: right !important; }
+.cell {
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  padding: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--cell-bg, transparent);
+}
+.cellEmpty { color: var(--faint); }
+.matrixLegend { display: flex; gap: var(--space-md); margin-top: var(--space-sm); font-size: var(--text-xs); color: var(--muted); }
+.matrixLegend span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.legendSwatch { width: 0.75rem; height: 0.75rem; border-radius: 3px; }

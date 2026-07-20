@@ -1,0 +1,233 @@
+/* ============================================================================
+   Velora Employer Portal — Design Tokens
+   ----------------------------------------------------------------------------
+   Register: product (design serves the task). Strategy: Restrained.
+   Color space: OKLCH throughout. Anchor: mineral-teal brand (hue ~208).
+   Two layers: primitives (rarely used directly) + semantic tokens (used).
+   Light is the primary target; [data-theme="dark"] redefines the semantic
+   layer only. Meaning is never carried by color alone — status tokens always
+   pair with an icon/shape/label at the component level.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Brand (mineral teal) ------------------------------------------- */
+  --brand:            oklch(0.50 0.095 208);   /* primary action / active / selection */
+  --brand-hover:      oklch(0.44 0.099 208);
+  --brand-active:     oklch(0.39 0.098 208);
+  --brand-text:       oklch(0.46 0.099 208);   /* brand-colored text on canvas (links) */
+  --brand-weak:       oklch(0.965 0.020 208);  /* tint fill (selected nav, subtle wash) */
+  --brand-weak-hover: oklch(0.945 0.028 208);
+  --brand-border:     oklch(0.86 0.045 208);
+  --on-brand:         oklch(0.99 0.006 208);   /* text/icon on a brand fill (white) */
+
+  /* ---- Surfaces (cool-neutral, tinted toward brand hue) --------------- */
+  --canvas:     oklch(0.984 0.004 220);        /* app background */
+  --surface:    oklch(1 0 0);                  /* cards, panels, table rows */
+  --surface-2:  oklch(0.972 0.005 220);        /* inset / secondary fill / hover */
+  --surface-3:  oklch(0.955 0.006 220);        /* deeper inset (track, thead) */
+  --panel:      oklch(0.966 0.006 224);        /* sidebar / chrome (cooler 2nd layer) */
+  --panel-item-hover: oklch(0.940 0.008 224);
+  --overlay:    oklch(0.22 0.02 240 / 0.44);   /* modal / command-palette scrim */
+
+  /* ---- Ink (text) ----------------------------------------------------- */
+  --ink:        oklch(0.245 0.019 232);        /* primary body / headings (~13:1) */
+  --ink-2:      oklch(0.375 0.018 232);        /* strong secondary */
+  --muted:      oklch(0.470 0.017 232);        /* secondary text (~5.3:1) */
+  --faint:      oklch(0.560 0.014 232);        /* tertiary / large-text only (~3.6:1) */
+
+  /* ---- Borders -------------------------------------------------------- */
+  --border-faint: oklch(0.940 0.005 224);
+  --border:       oklch(0.905 0.007 224);
+  --border-strong:oklch(0.845 0.010 224);
+
+  /* ---- Semantic status ------------------------------------------------ */
+  /* Each role: -fg (text/icon on surfaces), -bg (tint), -border, -solid
+     (strong fill e.g. chart segment), -on-solid (text on the solid fill). */
+
+  /* positive / current / on-time  (green) */
+  --positive-fg:      oklch(0.475 0.105 158);
+  --positive-bg:      oklch(0.955 0.033 158);
+  --positive-border:  oklch(0.850 0.060 158);
+  --positive-solid:   oklch(0.505 0.120 158);
+  --positive-on-solid:oklch(0.99 0.01 158);
+
+  /* caution / early delinquency  (amber) */
+  --caution-fg:       oklch(0.500 0.108 74);
+  --caution-bg:       oklch(0.960 0.045 82);
+  --caution-border:   oklch(0.865 0.080 80);
+  --caution-solid:    oklch(0.760 0.140 80);
+  --caution-on-solid: oklch(0.255 0.045 70);   /* dark text on light amber */
+
+  /* critical / late / default / write-off  (red) */
+  --critical-fg:      oklch(0.505 0.170 27);
+  --critical-bg:      oklch(0.958 0.028 27);
+  --critical-border:  oklch(0.875 0.065 27);
+  --critical-solid:   oklch(0.555 0.185 27);
+  --critical-on-solid:oklch(0.99 0.012 27);
+
+  /* info  (a distinct blue, kept apart from brand teal) */
+  --info-fg:          oklch(0.500 0.115 252);
+  --info-bg:          oklch(0.958 0.030 252);
+  --info-border:      oklch(0.870 0.055 252);
+  --info-solid:       oklch(0.560 0.130 252);
+  --info-on-solid:    oklch(0.99 0.01 252);
+
+  /* neutral / settled / inactive */
+  --neutral-fg:       var(--muted);
+  --neutral-bg:       var(--surface-3);
+  --neutral-border:   var(--border);
+  --neutral-solid:    oklch(0.720 0.012 232);
+  --neutral-on-solid: oklch(0.300 0.012 232);   /* dark text on light-gray fill */
+
+  /* ---- Elevation (subtle; depth is mostly borders in this register) --- */
+  --shadow-sm: 0 1px 2px oklch(0.25 0.02 240 / 0.05);
+  --shadow-md: 0 1px 2px oklch(0.25 0.02 240 / 0.05),
+               0 4px 10px -3px oklch(0.25 0.02 240 / 0.08);
+  --shadow-lg: 0 2px 4px oklch(0.25 0.02 240 / 0.06),
+               0 12px 28px -6px oklch(0.25 0.02 240 / 0.14);
+  --shadow-focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
+
+  /* ---- Radii ---------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Spacing (4pt scale, semantic names) ---------------------------- */
+  --space-3xs: 0.125rem; /* 2  */
+  --space-2xs: 0.25rem;  /* 4  */
+  --space-xs:  0.5rem;   /* 8  */
+  --space-sm:  0.75rem;  /* 12 */
+  --space-md:  1rem;     /* 16 */
+  --space-lg:  1.5rem;   /* 24 */
+  --space-xl:  2rem;     /* 32 */
+  --space-2xl: 3rem;     /* 48 */
+  --space-3xl: 4rem;     /* 64 */
+
+  /* ---- Type scale (fixed rem — spatial predictability for dense UI) ---- */
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont,
+               "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-2xs:  0.6875rem; /* 11 — micro / tracked labels */
+  --text-xs:   0.75rem;   /* 12 — captions, metadata */
+  --text-sm:   0.8125rem; /* 13 — secondary UI */
+  --text-base: 0.875rem;  /* 14 — body / UI default (data-dense product) */
+  --text-md:   0.9375rem; /* 15 — emphasized body */
+  --text-lg:   1.0625rem; /* 17 — widget titles */
+  --text-xl:   1.3125rem; /* 21 — section headings */
+  --text-2xl:  1.625rem;  /* 26 — page title / verdict */
+  --text-3xl:  2.25rem;   /* 36 — the exposure anchor figure */
+
+  --lh-tight: 1.15;
+  --lh-snug:  1.3;
+  --lh-data:  1.2;
+  --lh-body:  1.5;
+
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-semibold:600;
+  --fw-bold:    700;
+
+  --tracking-tight: -0.011em;
+  --tracking-label: 0.02em;
+  --tracking-caps:  0.06em;
+
+  /* ---- Motion --------------------------------------------------------- */
+  --dur-fast: 120ms;
+  --dur:      180ms;
+  --dur-slow: 260ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);      /* quart-ish */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- Z-index (semantic scale) --------------------------------------- */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-backdrop: 300;
+  --z-modal: 400;
+  --z-popover: 500;
+  --z-toast: 600;
+  --z-tooltip: 700;
+
+  /* ---- Layout metrics ------------------------------------------------- */
+  --sidebar-w: 15.5rem;
+  --sidebar-w-collapsed: 4rem;
+  --topbar-h: 3.5rem;
+  --content-max: 90rem;
+}
+
+/* ============================================================================
+   Dark theme — redefine the semantic layer only.
+   Depth comes from surface lightness, not shadow. Accents slightly
+   desaturated & lightened. Body weight eased down globally (see globals.css).
+   ========================================================================== */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand:            oklch(0.533 0.113 208);
+  --brand-hover:      oklch(0.595 0.113 208);
+  --brand-active:     oklch(0.660 0.110 208);
+  --brand-text:       oklch(0.740 0.095 205);
+  --brand-weak:       oklch(0.270 0.045 224);
+  --brand-weak-hover: oklch(0.315 0.052 224);
+  --brand-border:     oklch(0.380 0.060 214);
+  --on-brand:         oklch(0.99 0.006 208);
+
+  --canvas:     oklch(0.170 0.012 244);
+  --surface:    oklch(0.208 0.014 244);
+  --surface-2:  oklch(0.245 0.015 244);
+  --surface-3:  oklch(0.285 0.016 244);
+  --panel:      oklch(0.145 0.012 244);
+  --panel-item-hover: oklch(0.255 0.016 244);
+  --overlay:    oklch(0.08 0.01 244 / 0.60);
+
+  --ink:        oklch(0.945 0.006 224);
+  --ink-2:      oklch(0.820 0.010 224);
+  --muted:      oklch(0.680 0.012 224);
+  --faint:      oklch(0.560 0.012 224);
+
+  --border-faint: oklch(0.270 0.012 244);
+  --border:       oklch(0.320 0.014 244);
+  --border-strong:oklch(0.400 0.016 244);
+
+  --positive-fg:      oklch(0.760 0.130 158);
+  --positive-bg:      oklch(0.300 0.055 158);
+  --positive-border:  oklch(0.400 0.070 158);
+  --positive-solid:   oklch(0.640 0.130 158);
+  --positive-on-solid:oklch(0.14 0.02 158);
+
+  --caution-fg:       oklch(0.810 0.130 82);
+  --caution-bg:       oklch(0.330 0.055 74);
+  --caution-border:   oklch(0.440 0.075 76);
+  --caution-solid:    oklch(0.780 0.140 80);
+  --caution-on-solid: oklch(0.230 0.045 70);
+
+  --critical-fg:      oklch(0.720 0.155 27);
+  --critical-bg:      oklch(0.320 0.075 27);
+  --critical-border:  oklch(0.440 0.110 27);
+  --critical-solid:   oklch(0.560 0.190 27);
+  --critical-on-solid:oklch(0.99 0.012 27);
+
+  --info-fg:          oklch(0.740 0.115 252);
+  --info-bg:          oklch(0.310 0.060 252);
+  --info-border:      oklch(0.420 0.080 252);
+  --info-solid:       oklch(0.560 0.135 252);
+  --info-on-solid:    oklch(0.99 0.01 252);
+
+  --neutral-fg:       var(--muted);
+  --neutral-bg:       var(--surface-2);
+  --neutral-border:   var(--border);
+  --neutral-solid:    oklch(0.520 0.012 232);
+  --neutral-on-solid: oklch(0.98 0 0);
+
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.30);
+  --shadow-md: 0 1px 2px oklch(0 0 0 / 0.30), 0 4px 12px -3px oklch(0 0 0 / 0.40);
+  --shadow-lg: 0 2px 6px oklch(0 0 0 / 0.35), 0 16px 32px -8px oklch(0 0 0 / 0.55);
+  --shadow-focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
+}

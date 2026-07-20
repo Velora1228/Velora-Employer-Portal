@@ -1,0 +1,139 @@
+/* Shared styles for top-bar controls and their popovers. */
+
+.ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  transition: background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.ctrl:hover { background: var(--surface-2); color: var(--ink); }
+.ctrl[data-open="true"] { background: var(--surface-2); border-color: var(--border); }
+.ctrl svg { flex: none; width: 1.0625rem; height: 1.0625rem; }
+.ctrlIcon { width: 2.25rem; justify-content: center; padding: 0; color: var(--muted); }
+.chevron { width: 0.875rem !important; height: 0.875rem !important; color: var(--faint); }
+
+/* Search trigger */
+.search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  height: 2.25rem;
+  min-width: 13rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.search:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.search svg { flex: none; width: 1rem; height: 1rem; }
+.searchText { flex: 1; text-align: left; }
+.kbd {
+  display: inline-flex;
+  gap: 0.125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--faint);
+}
+.kbd kbd {
+  min-width: 1.125rem;
+  height: 1.125rem;
+  display: grid;
+  place-items: center;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: inherit;
+}
+
+/* Popover container + panel */
+.pop { position: relative; display: inline-flex; }
+.panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  min-width: 15rem;
+  padding: var(--space-2xs);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-dropdown);
+  animation: pop var(--dur) var(--ease-out);
+  transform-origin: top;
+}
+.panelEnd { right: 0; }
+.panelStart { left: 0; }
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+
+.panelHead {
+  padding: var(--space-xs) var(--space-sm) var(--space-2xs);
+  font-size: var(--text-2xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  padding: 0.5rem var(--space-sm);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.menuItem:hover { background: var(--surface-2); color: var(--ink); }
+.menuItem svg { flex: none; width: 1rem; height: 1rem; color: var(--muted); }
+.menuItem[data-selected="true"] { color: var(--brand-text); font-weight: var(--fw-medium); }
+.menuItem[data-selected="true"] svg { color: var(--brand-text); }
+.menuItem[data-danger="true"] { color: var(--critical-fg); }
+.menuItem[data-danger="true"] svg { color: var(--critical-fg); }
+.menuSpacer { flex: 1; }
+.check { color: var(--brand-text) !important; }
+.divider { height: 1px; margin: var(--space-2xs) 0; background: var(--border-faint); }
+
+/* Segmented control (theme, demo scenario) */
+.segment {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-3);
+  border-radius: var(--radius-md);
+}
+.segBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.segBtn svg { width: 0.9375rem; height: 0.9375rem; }
+.segBtn:hover { color: var(--ink); }
+.segBtn[data-active="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
