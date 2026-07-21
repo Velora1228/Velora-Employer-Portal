@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { PortalProvider } from "@/components/providers/PortalProvider";
-import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Operations · Velora",
-  description:
-    "Employer operations hub for the Velora salary-advance program — portfolio health, approvals, and workforce activity.",
+  title: {
+    default: "Velora",
+    template: "%s · Velora",
+  },
+  description: "The trusted operating system for employer-sponsored salary advances.",
 };
 
 export const viewport: Viewport = {
@@ -18,7 +18,9 @@ export const viewport: Viewport = {
   ],
 };
 
-/* Set the theme before first paint to avoid a flash of the wrong theme. */
+/* Set the theme before first paint to avoid a flash of the wrong theme.
+   Applies to every route in both portals; the providers read the same
+   localStorage key ("velora-theme") and data-theme attribute afterwards. */
 const themeScript = `(function(){try{var c=localStorage.getItem('velora-theme')||'system';var d=c==='dark'||(c==='system'&&window.matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();`;
 
 export default function RootLayout({
@@ -29,11 +31,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>
-        <PortalProvider>
-          <AppShell>{children}</AppShell>
-        </PortalProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
