@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/admin/shared";
 import { CompaniesList } from "@/admin/companies";
 import s from "./companies.module.css";
 
@@ -9,10 +10,7 @@ export default function CompaniesPage() {
   return (
     <div className={s.page}>
       <div className={s.topbar}>
-        <header className={s.header}>
-          <h1 className={s.title}>Companies</h1>
-          <p className={s.lead}>Client companies on the Velora platform.</p>
-        </header>
+        <PageHeader title="Companies" lead="Client companies on the Velora platform." />
         <Link href="/admin/companies/new" className={s.newBtn}>New company</Link>
       </div>
       <CompaniesList />

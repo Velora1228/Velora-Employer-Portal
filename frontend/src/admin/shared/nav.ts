@@ -38,8 +38,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: "Users",
     href: "/admin/users",
     icon: Users,
-    reserved: true,
-    hint: "Platform-wide user management.",
   },
   {
     id: "operations",

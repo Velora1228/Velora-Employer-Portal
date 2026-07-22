@@ -30,6 +30,9 @@ export { ToastProvider, useToast } from "./components/Toast";
 export { AppShell } from "./components/AppShell";
 export { RequireSuperAdmin } from "./components/RequireSuperAdmin";
 
+// Presentational page header shared by structurally-identical in-shell pages
+export { PageHeader } from "./components/PageHeader";
+
 // App-level system health (not owned by any feature module)
 export { useHealth } from "./health/useHealth";
 export type { HealthState } from "./health/useHealth";

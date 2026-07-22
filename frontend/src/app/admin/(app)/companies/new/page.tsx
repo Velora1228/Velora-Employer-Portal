@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/admin/shared";
 import { CompanyOnboardForm } from "@/admin/companies";
 import s from "../companies.module.css";
 
@@ -7,10 +8,10 @@ export const metadata: Metadata = { title: "Onboard a company" };
 export default function NewCompanyPage() {
   return (
     <div className={s.page}>
-      <header className={s.header}>
-        <h1 className={s.title}>Onboard a company</h1>
-        <p className={s.lead}>Create a tenant and invite its first administrator.</p>
-      </header>
+      <PageHeader
+        title="Onboard a company"
+        lead="Create a tenant and invite its first administrator."
+      />
       <CompanyOnboardForm />
     </div>
   );

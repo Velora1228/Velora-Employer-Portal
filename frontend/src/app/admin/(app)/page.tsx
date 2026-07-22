@@ -12,7 +12,7 @@
    ========================================================================== */
 
 import Link from "next/link";
-import { useAuth, useHealth, ADMIN_NAV } from "@/admin/shared";
+import { useAuth, useHealth, ADMIN_NAV, PageHeader } from "@/admin/shared";
 import { CompaniesSummary } from "@/admin/companies";
 import s from "./home.module.css";
 
@@ -73,12 +73,10 @@ export default function AdminOverviewPage() {
 
   return (
     <div className={s.page}>
-      <header className={s.header}>
-        <h1 className={s.title}>Overview</h1>
-        <p className={s.lead}>
-          Welcome back{user ? `, ${user.email.split("@")[0]}` : ""}. Platform operations at a glance.
-        </p>
-      </header>
+      <PageHeader
+        title="Overview"
+        lead={`Welcome back${user ? `, ${user.email.split("@")[0]}` : ""}. Platform operations at a glance.`}
+      />
 
       {/* App-level summary tiles. Module summaries (Companies, Users, …) get
           composed into this grid as each slice lands. */}

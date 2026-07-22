@@ -11,12 +11,6 @@
   gap: 16px;
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .newBtn {
   flex: none;
   font-size: 0.88rem;
@@ -30,16 +24,4 @@
 }
 .newBtn:hover {
   background: var(--brand-hover);
-}
-
-.title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.lead {
-  color: var(--muted);
-  font-size: 0.95rem;
 }
