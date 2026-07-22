@@ -5,7 +5,7 @@
    mapping: the UI renders the API's fields as-is. */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "@/admin/shared";
+import { apiFetch, ApiError } from "@/admin/shared";
 
 /** The subset of the backend CompanyRead the admin UI consumes; extra wire
     fields are ignored. */
@@ -47,9 +47,13 @@ export function useCreateCompany() {
           method: "POST",
           body: { email, role: "company_admin", company_id: company.id },
         });
-      } catch {
+      } catch (err) {
+        // Preserve the real backend reason (e.g. "a user with that email
+        // already exists") instead of masking it — the company is committed,
+        // so honest reporting lets the operator act correctly.
+        const reason = err instanceof ApiError ? err.message : "an unexpected error occurred";
         throw new Error(
-          `“${name}” was created, but the admin invite to ${email} couldn’t be sent. You can invite them later.`,
+          `“${name}” was created, but adding its admin failed: ${reason}. You can invite them later.`,
         );
       }
       return company;
