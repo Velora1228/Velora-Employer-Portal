@@ -47,6 +47,26 @@ export function registerAuthHandlers(handlers: {
   state.onUnauthorized = handlers.onUnauthorized;
 }
 
+/* Single-flight refresh. Concurrent 401s (several authed queries expiring at
+   once) must NOT each hit /auth/refresh: the backend rotates the refresh cookie
+   with reuse detection, so the 2nd..Nth call would present an already-rotated
+   token, look like token theft, and revoke the whole session. Coalescing routes
+   every concurrent 401 through ONE refresh — one cookie rotation, no false reuse.
+   Awaiting a single shared promise is also the queue: no explicit lock needed. */
+let refreshInFlight: Promise<string | null> | null = null;
+
+function coalescedRefresh(): Promise<string | null> {
+  if (!state.refresh) return Promise.resolve(null);
+  if (!refreshInFlight) {
+    // Reset on settle (success OR failure) so a LATER expiry can refresh again —
+    // this coalesces one cycle, it is not refresh-once-ever.
+    refreshInFlight = state.refresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
 /** Normalized error every admin surface can render and every hook can trust. */
 export class ApiError extends Error {
   readonly status: number;
@@ -115,7 +135,7 @@ export async function apiFetch<T>(
     !opts._isRetry &&
     state.refresh
   ) {
-    const newToken = await state.refresh();
+    const newToken = await coalescedRefresh();
     if (newToken) {
       return apiFetch<T>(path, { ...opts, _isRetry: true });
     }
