@@ -7,7 +7,7 @@
    F1a is READ-ONLY: list (server-side filtered, cursor-paginated) + profile.
    Mutations (create/update/lifecycle/import) arrive in F1b–F1d. */
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, keepPreviousData } from "@tanstack/react-query";
 import { apiFetch } from "@/shared";
 import type { EmployeeStatus, EmploymentType } from "@/lib/types";
 import {
@@ -51,6 +51,11 @@ export function useEmployees(filters: RosterFilters) {
       apiFetch<EmployeePageWire>(`/employees?${toParams(filters, pageParam)}`),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    // Keep the previous results on screen while a new search/filter query loads.
+    // Without this the query goes `pending` on every key change and the whole
+    // roster (search box included) is replaced by the loading skeleton, which
+    // unmounts the input and drops focus mid-typing.
+    placeholderData: keepPreviousData,
     select: (data): { employees: RosterEmployee[] } => ({
       employees: data.pages.flatMap((pg) => pg.items).map(toRosterEmployee),
     }),
