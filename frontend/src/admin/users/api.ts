@@ -50,3 +50,15 @@ export function useSetUserActive() {
     onSettled: () => qc.invalidateQueries({ queryKey: userKeys.list() }),
   });
 }
+
+/* Force a password reset. The backend runs one flow regardless of whether the
+   user was never activated or already active (it revokes sessions and issues a
+   set-password link), so the frontend exposes a single neutral action. */
+export function useResetUserPassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<unknown>(`/users/${id}/reset-password`, { method: "POST" }),
+    onSettled: () => qc.invalidateQueries({ queryKey: userKeys.list() }),
+  });
+}

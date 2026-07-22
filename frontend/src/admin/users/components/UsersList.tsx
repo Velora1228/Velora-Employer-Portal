@@ -2,16 +2,19 @@
 
 import { useState } from "react";
 import { useAuth, useToast } from "@/admin/shared";
-import { useUsers, useSetUserActive } from "../api";
+import { useUsers, useSetUserActive, useResetUserPassword } from "../api";
 import s from "./UsersList.module.css";
+
+type Confirm = { id: string; action: "deactivate" | "reset" } | null;
 
 export function UsersList() {
   const { user: me } = useAuth();
   const { notify } = useToast();
   const { data, isLoading, isError, refetch } = useUsers();
   const setActive = useSetUserActive();
-  // Which row is mid-confirm for the destructive deactivate (inline, no modal).
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const resetPassword = useResetUserPassword();
+  // Which row+action is mid-confirm (inline, no modal).
+  const [confirming, setConfirming] = useState<Confirm>(null);
 
   if (isLoading) return <p className={s.state}>Loading users…</p>;
   if (isError) {
@@ -26,8 +29,10 @@ export function UsersList() {
   const users = data ?? [];
   if (users.length === 0) return <p className={s.state}>No users yet.</p>;
 
+  const busy = setActive.isPending || resetPassword.isPending;
+
   const toggle = (id: string, active: boolean) => {
-    setConfirmingId(null);
+    setConfirming(null);
     setActive.mutate(
       { id, active },
       {
@@ -35,6 +40,14 @@ export function UsersList() {
         onError: (err) => notify(err.message, "error"),
       },
     );
+  };
+
+  const reset = (id: string) => {
+    setConfirming(null);
+    resetPassword.mutate(id, {
+      onSuccess: () => notify("Password reset — the user must set a new password.", "success"),
+      onError: (err) => notify(err.message, "error"),
+    });
   };
 
   return (
@@ -61,35 +74,42 @@ export function UsersList() {
               {u.id === me?.id ? (
                 <span className={s.selfNote}>—</span>
               ) : !u.is_active ? (
-                <button
-                  className={s.action}
-                  onClick={() => toggle(u.id, true)}
-                  disabled={setActive.isPending}
-                >
+                <button className={s.action} onClick={() => toggle(u.id, true)} disabled={busy}>
                   Reactivate
                 </button>
-              ) : confirmingId === u.id ? (
+              ) : confirming?.id === u.id ? (
                 <span className={s.confirm}>
-                  Deactivate?{" "}
+                  {confirming.action === "deactivate" ? "Deactivate?" : "Reset this user’s password?"}{" "}
                   <button
                     className={`${s.action} ${s.danger}`}
-                    onClick={() => toggle(u.id, false)}
-                    disabled={setActive.isPending}
+                    onClick={() =>
+                      confirming.action === "deactivate" ? toggle(u.id, false) : reset(u.id)
+                    }
+                    disabled={busy}
                   >
                     Confirm
                   </button>
-                  <button className={s.action} onClick={() => setConfirmingId(null)}>
+                  <button className={s.action} onClick={() => setConfirming(null)}>
                     Cancel
                   </button>
                 </span>
               ) : (
-                <button
-                  className={s.action}
-                  onClick={() => setConfirmingId(u.id)}
-                  disabled={setActive.isPending}
-                >
-                  Deactivate
-                </button>
+                <>
+                  <button
+                    className={s.action}
+                    onClick={() => setConfirming({ id: u.id, action: "deactivate" })}
+                    disabled={busy}
+                  >
+                    Deactivate
+                  </button>
+                  <button
+                    className={s.action}
+                    onClick={() => setConfirming({ id: u.id, action: "reset" })}
+                    disabled={busy}
+                  >
+                    Reset password
+                  </button>
+                </>
               )}
             </td>
           </tr>
