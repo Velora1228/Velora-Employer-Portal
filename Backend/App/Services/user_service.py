@@ -44,6 +44,14 @@ def _issue_invite(db: Session, user: User, purpose: str) -> None:
         purpose=purpose,
         expires_at=_now() + datetime.timedelta(seconds=settings.reset_token_ttl),
     ))
+    # DESIGN NOTE: both first-time invites (create_user, purpose="invite") and
+    # admin-forced resets (admin_reset_password, purpose="admin_reset") route
+    # through send_invite(), so today they deliver the same message. When a real
+    # email provider replaces LoggingNotifier, review whether admin resets and
+    # first-time invitations should share one template or diverge. If they should
+    # differ, branch here in the notification layer (e.g. on `purpose`) — NOT in
+    # the frontend, which intentionally exposes a single neutral "Reset password"
+    # action because the backend behavior is currently identical.
     get_notifier().send_invite(user.email, raw)
 
 
