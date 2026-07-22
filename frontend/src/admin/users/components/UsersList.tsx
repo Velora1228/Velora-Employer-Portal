@@ -37,7 +37,6 @@ export function UsersList() {
               <span className={s.status} data-active={u.is_active}>
                 {u.is_active ? "Active" : "Inactive"}
               </span>
-              {u.must_reset_password && <span className={s.reset}>Reset required</span>}
             </td>
           </tr>
         ))}

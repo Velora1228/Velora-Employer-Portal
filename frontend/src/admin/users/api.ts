@@ -9,15 +9,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/admin/shared";
 
-/** The subset of the backend UserRead the list consumes; extra wire fields
-    (company_id, mfa_enabled, created_at, …) are ignored until a surface needs
-    them. `role` is the backend UserRole value (e.g. "company_admin"). */
+/** The subset of the backend UserRead the list consumes; other wire fields are
+    ignored until a surface needs them. `role` is the backend UserRole value
+    (e.g. "company_admin"). */
 export interface User {
   id: string;
   email: string;
   role: string;
   is_active: boolean;
-  must_reset_password: boolean;
 }
 
 export function useUsers() {
