@@ -26,6 +26,13 @@ dev = [
     "httpx>=0.27",          # drives FastAPI TestClient in the API tests
 ]
 
+# Backend/ is a flat layout with several sibling top-level dirs (App, Tests,
+# Alembic, Docs, Infra). Tell setuptools the importable package is App (+ its
+# subpackages); without this, editable installs fail with
+# "Multiple top-level packages discovered in a flat-layout".
+[tool.setuptools.packages.find]
+include = ["App*"]
+
 [tool.pytest.ini_options]
 testpaths = ["Tests"]
 addopts = "-ra"
