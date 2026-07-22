@@ -1,15 +1,10 @@
 /* ============================================================================
    `companies/` module — PUBLIC API.
 
-   Reserved in Slice 0 so the module boundary and the nav slot exist, but no
-   surface is wired yet. Slice 1 fills this in: the api/ layer (query hooks +
-   keys over GET /companies and GET /companies/{id}), view-models, components,
-   and routes — all exported through THIS barrel and nothing else.
-
-   Slice 1 also adds `CompaniesSummary`, the module's contribution to the
-   operational home. The home will import it from here (static composition
-   through the public barrel), never from an internal path.
+   Slice 1 (read-only): the companies list surface + its home summary. Internal
+   files (api, types, components) are reached only through this barrel. Detail
+   and mutations are intentionally not here yet.
    ========================================================================== */
 
-// Reserved module slot — no public API yet (Slice 1 populates this barrel).
-export {};
+export { CompaniesList } from "./components/CompaniesList";
+export { CompaniesSummary } from "./CompaniesSummary";

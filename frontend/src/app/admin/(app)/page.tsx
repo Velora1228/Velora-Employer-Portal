@@ -13,6 +13,7 @@
 
 import Link from "next/link";
 import { useAuth, useHealth, ADMIN_NAV } from "@/admin/shared";
+import { CompaniesSummary } from "@/admin/companies";
 import s from "./home.module.css";
 
 function HealthTile() {
@@ -82,6 +83,7 @@ export default function AdminOverviewPage() {
       {/* App-level summary tiles. Module summaries (Companies, Users, …) get
           composed into this grid as each slice lands. */}
       <div className={s.grid}>
+        <CompaniesSummary />
         <HealthTile />
         <SessionTile />
       </div>

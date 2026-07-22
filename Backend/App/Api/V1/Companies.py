@@ -1,5 +1,6 @@
 """Company (tenant) onboarding endpoints (/api/v1/companies). super_admin only."""
 import uuid
+from typing import List
 
 from fastapi import APIRouter, Depends
 
@@ -18,6 +19,13 @@ def create_company(body: CompanyCreateRequest,
         caller.db, caller.principal, body.model_dump(exclude_unset=True)
     )
     return CompanyRead.model_validate(company)
+
+
+@router.get("", response_model=List[CompanyRead])
+def list_companies(caller: Caller = Depends(require(Permission.COMPANY_MANAGE))):
+    """List all companies (super_admin, platform-wide). RLS scopes the result:
+    super_admin sees every tenant. The first cross-tenant read in the system."""
+    return [CompanyRead.model_validate(c) for c in company_service.list_companies(caller.db)]
 
 
 @router.get("/{company_id}", response_model=CompanyRead)

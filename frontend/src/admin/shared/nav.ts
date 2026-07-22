@@ -32,8 +32,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: "Companies",
     href: "/admin/companies",
     icon: Building2,
-    reserved: true,
-    hint: "Company onboarding — arrives in the next slice.",
   },
   {
     id: "users",
