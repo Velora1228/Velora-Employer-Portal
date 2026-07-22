@@ -1,26 +1,17 @@
 /* ============================================================================
-   `shared/` PUBLIC API — the admin portal's boundary infrastructure.
+   `admin/shared/` PUBLIC API — the admin portal's boundary infrastructure.
+
+   Portal-agnostic infrastructure (API client, server-state cache, auth/session
+   boundary, theme) now lives in the project-wide `@/shared` layer; import those
+   from there. What remains here is admin-SPECIFIC: the admin shell + chrome, the
+   admin RBAC gate, the admin information architecture, and presentational
+   helpers shared across admin pages.
 
    This barrel is the ONLY surface other modules and the route layer may import
-   from `shared`. Everything not re-exported here is internal to shared. Keep
-   this list domain-agnostic (auth, API client, server-state cache, shell,
-   notifications, IA) and, importantly, keep it to what actually crosses the
-   boundary: shell/guard internals (ErrorBoundary, the full-page loading/message
-   primitives) are used only within `shared` via relative imports and are NOT
-   re-exported — they are implementation details, not public API. No
-   feature-domain concepts belong here.
+   from admin `shared`. Everything not re-exported here is internal (e.g. the
+   shell's ErrorBoundary and full-page Loading primitives are used only within
+   `shared` via relative imports). No feature-domain concepts belong here.
    ========================================================================== */
-
-// Server-state cache
-export { AdminQueryProvider } from "./api/query";
-
-// API client (feature modules build their api/ layer on this)
-export { apiFetch, ApiError } from "./api/client";
-export type { RequestOptions } from "./api/client";
-
-// Auth / session
-export { AuthProvider, useAuth } from "./auth/AuthProvider";
-export type { AdminUser, AuthStatus, LoginOutcome } from "./auth/types";
 
 // Notifications
 export { ToastProvider, useToast } from "./components/Toast";
@@ -32,10 +23,6 @@ export { RequireSuperAdmin } from "./components/RequireSuperAdmin";
 
 // Presentational page header shared by structurally-identical in-shell pages
 export { PageHeader } from "./components/PageHeader";
-
-// App-level system health (not owned by any feature module)
-export { useHealth } from "./health/useHealth";
-export type { HealthState } from "./health/useHealth";
 
 // Information architecture (single source of truth for sidebar + home quick-nav)
 export { ADMIN_NAV } from "./nav";

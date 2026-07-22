@@ -14,7 +14,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "../auth/AuthProvider";
+import { useAuth } from "@/shared";
 import { FullPageMessage, FullPageSpinner } from "./Loading";
 
 export function RequireSuperAdmin({ children }: { children: React.ReactNode }) {

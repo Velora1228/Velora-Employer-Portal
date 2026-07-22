@@ -5,7 +5,7 @@
    mapping: the UI renders the API's fields as-is. */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch, ApiError } from "@/admin/shared";
+import { apiFetch, ApiError } from "@/shared";
 
 /** The subset of the backend CompanyRead the admin UI consumes; extra wire
     fields are ignored. */

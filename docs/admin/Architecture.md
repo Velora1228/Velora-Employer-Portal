@@ -159,28 +159,35 @@ Deferred (no backend yet): Support, Billing, platform Settings/feature-flags.
 
 ---
 
-## 11. Cross-portal shared foundations (planned)
+## 11. Cross-portal shared foundations
 
 Some primitives are genuinely **platform-wide** — used by the Employer, Employee,
-and Admin portals alike (e.g. the theme controller, design tokens, the RBAC
-permission types that mirror the backend). Today these live under `src/lib` /
-`src/styles`, which are employer-portal-flavored — so one portal is quietly
-becoming the source of shared utilities. That is an anti-pattern.
+and Admin portals alike (e.g. the theme controller, the API client, the
+auth/session boundary, the RBAC permission types that mirror the backend).
 
-**Intended end state:** a top-level `src/shared/` layer for cross-portal
-primitives, with the same admission rule as `admin/shared` — **cross-portal AND
-domain-agnostic only.** No portal should own another portal's shared code.
+**End state:** a top-level `src/shared/` layer for cross-portal primitives, with
+the same admission rule as `admin/shared` — **cross-portal AND domain-agnostic
+only.** No portal owns another portal's shared code.
 
-**Why not now:** doing it properly means re-pointing all three portals in one
-coherent refactor, which shouldn't land mid-feature or perturb `main`. It is best
-timed to when the Employee Portal branch merges to `main`.
+**Status (S1.2, done):** `src/shared/` now exists and hosts the infrastructure
+lifted out of `admin/shared`: the API client (`api/client`), the TanStack Query
+provider (`api/query`), the auth/session boundary (`auth/AuthProvider` + auth
+DTOs), and the theme primitive (`theme/useThemeController`). The admin portal
+consumes them through the `@/shared` barrel. A backend system-health probe
+(`health/useHealth`) also lives here. Dependency direction is **lint-enforced**:
+`project-shared → project-shared` only — it may never import a portal, which
+statically forbids a cycle (see `eslint.config.mjs`; verified by a negative
+probe during S1.2).
 
-**Interim:** the Admin Portal vendors `useThemeController` into
-`src/admin/shared/theme/` so it stays self-contained and independent of unmerged
-branches. There are therefore two intentional copies (this one, and the Employee
-Portal's `src/lib/useThemeController.ts`). They are kept in sync **by contract,
-not by tooling** — no CI/synchronization machinery is warranted for a temporary,
-tiny, stable duplication.
+**Not yet moved (deliberately):** the theme primitive's remaining duplicates are
+NOT consolidated, because doing so touches those portals (out of scope for a pure
+infra lift): the employer portal's inline theme state in
+`src/components/providers/PortalProvider.tsx`, and the unmerged Employee Portal
+branch's `src/lib/useThemeController.ts`. The single canonical copy now lives at
+`src/shared/theme/useThemeController.ts`; the duplicates adopt it when each
+portal's auth/theme wiring is next touched (employer = S1.3). Until then they are
+kept in sync **by contract, not by tooling** — no synchronization machinery is
+warranted for a small, stable duplication.
 
 ### 11.1 The theme behavioral contract (authoritative)
 
@@ -203,14 +210,16 @@ initialization/pre-paint timing, `system`-theme resolution, or `prefers-color-sc
 listener behavior — can differ without any obvious signal. The freeze rule below,
 not visibility, is the actual guarantee.
 
-### 11.2 Extraction Trigger
+### 11.2 Adoption Trigger
 
-**The first time a *functional* change to the theme controller is required, the
-duplication ends.** Before introducing new behavior, consolidate both copies into
-the planned project-wide `src/shared/` layer and re-point all portals at the single
-primitive — do **not** modify one copy independently. Editing a copy to add
-behavior is the one thing this arrangement forbids; needing such an edit is the
-signal to do the extraction, not to fork further.
+The canonical implementation now lives at `src/shared/theme/useThemeController.ts`.
+Any *functional* change to theme behavior must be made **there, and only there**.
 
-Until that trigger fires, both copies are **frozen**: treat them as read-only
-snapshots of the contract above.
+The remaining duplicates (employer inline theme, unmerged employee `src/lib` copy)
+adopt the canonical primitive when each portal's auth/theme wiring is next touched
+(employer = S1.3) — re-point the portal at `@/shared` and delete its copy. Do
+**not** modify a duplicate to add behavior; needing such an edit is the signal to
+finish that portal's adoption, not to fork further.
+
+Until a duplicate is adopted, it is **frozen**: treat it as a read-only snapshot
+of the contract above.

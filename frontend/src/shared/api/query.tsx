@@ -1,11 +1,17 @@
 "use client";
 
 /* ============================================================================
-   TanStack Query is the admin portal's server-state mechanism. The QueryClient
-   is shared infrastructure; each feature module owns its own query KEYS and
-   hooks in its `api/` layer and exposes them only through its barrel. So the
-   cache is shared, but its entries are module-scoped — no module reaches into
-   another's keys. That keeps server state consistent without coupling modules.
+   TanStack Query is the portals' server-state mechanism. The QueryClient is
+   project-wide shared infrastructure; each feature module owns its own query
+   KEYS and hooks in its `api/` layer and exposes them only through its barrel.
+   So the cache is shared, but its entries are module-scoped — no module reaches
+   into another's keys. That keeps server state consistent without coupling
+   modules.
+
+   NOTE (naming): the exported provider is still `AdminQueryProvider` — a rename
+   to a portal-neutral name is deferred to S1.3, when the employer portal becomes
+   the second consumer and actually motivates it. Renaming before that would be
+   speculative churn.
    ========================================================================== */
 
 import { useState } from "react";

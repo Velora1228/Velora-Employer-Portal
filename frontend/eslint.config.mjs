@@ -5,10 +5,11 @@ import boundaries from "eslint-plugin-boundaries";
 /* ============================================================================
    Admin Portal architectural enforcement (Slice 0).
 
-   Scope: this config lints ONLY the admin portal (`src/admin/**`, the module
-   code, and `src/app/admin/**`, the route composition root). The existing
-   employer/employee mockups are intentionally out of scope so the admin
-   architecture rules never fail on pre-existing code.
+   Scope: this config lints the admin portal (`src/admin/**`, the module code,
+   and `src/app/admin/**`, the route composition root) plus the project-wide
+   shared infrastructure layer (`src/shared/**`). The existing employer/employee
+   mockups are intentionally out of scope so the admin architecture rules never
+   fail on pre-existing code.
 
    Two rules protect the module boundaries we agreed on:
 
@@ -30,7 +31,11 @@ import boundaries from "eslint-plugin-boundaries";
 export default tseslint.config(
   { ignores: ["node_modules/**", ".next/**", "next-env.d.ts"] },
   {
-    files: ["src/admin/**/*.{ts,tsx}", "src/app/admin/**/*.{ts,tsx}"],
+    files: [
+      "src/admin/**/*.{ts,tsx}",
+      "src/app/admin/**/*.{ts,tsx}",
+      "src/shared/**/*.{ts,tsx}",
+    ],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     plugins: { boundaries },
     settings: {
@@ -42,6 +47,9 @@ export default tseslint.config(
         typescript: { project: "./tsconfig.json" },
       },
       "boundaries/elements": [
+        // Project-wide infra. Listed first; its pattern does not overlap the
+        // admin patterns below, but keeping it explicit documents the layering.
+        { type: "project-shared", pattern: "src/shared" },
         { type: "app", pattern: "src/app/admin" },
         { type: "shared", pattern: "src/admin/shared" },
         { type: "feature", pattern: "src/admin/*", capture: ["moduleName"] },
@@ -58,22 +66,39 @@ export default tseslint.config(
               from: { element: { type: "app" } },
               allow: {
                 to: {
-                  element: [{ type: "app" }, { type: "shared" }, { type: "feature" }],
+                  element: [
+                    { type: "app" },
+                    { type: "shared" },
+                    { type: "feature" },
+                    { type: "project-shared" },
+                  ],
                 },
               },
             },
-            // shared → shared only (stays domain-agnostic; never a feature).
+            // Project-wide shared infra is self-contained: it may import only
+            // itself, never a portal (admin shared / feature / app). This is the
+            // static guarantee that no dependency cycle can form back into a
+            // portal.
+            {
+              from: { element: { type: "project-shared" } },
+              allow: { to: { element: { type: "project-shared" } } },
+            },
+            // admin shared → admin shared or project-wide shared (never a
+            // feature; stays domain-agnostic).
             {
               from: { element: { type: "shared" } },
-              allow: { to: { element: { type: "shared" } } },
+              allow: {
+                to: { element: [{ type: "shared" }, { type: "project-shared" }] },
+              },
             },
-            // feature → shared, or its OWN module (same captured moduleName).
+            // feature → admin shared, project-wide shared, or its OWN module.
             {
               from: { element: { type: "feature" } },
               allow: {
                 to: {
                   element: [
                     { type: "shared" },
+                    { type: "project-shared" },
                     {
                       type: "feature",
                       captured: { moduleName: "{{from.captured.moduleName}}" },
@@ -93,6 +118,11 @@ export default tseslint.config(
               group: ["@/admin/*/*"],
               message:
                 "Import a module only through its public barrel (@/admin/<module>). Deep imports break the module boundary.",
+            },
+            {
+              group: ["@/shared/*"],
+              message:
+                "Import project-wide shared infra only through its barrel (@/shared). Deep imports break the boundary.",
             },
           ],
         },

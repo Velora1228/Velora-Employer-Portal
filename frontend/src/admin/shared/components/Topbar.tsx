@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { Menu, Sun, Moon, LogOut, ChevronDown } from "lucide-react";
-import { useThemeController } from "../theme/useThemeController";
-import { useAuth } from "../auth/AuthProvider";
+import { useThemeController, useAuth } from "@/shared";
 import s from "./Topbar.module.css";
 
 function initials(email: string): string {

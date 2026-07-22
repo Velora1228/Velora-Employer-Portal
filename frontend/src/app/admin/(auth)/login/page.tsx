@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, ApiError } from "@/admin/shared";
+import { useAuth, ApiError } from "@/shared";
 import s from "./login.module.css";
 
 type Step = "credentials" | "mfa" | "reset";

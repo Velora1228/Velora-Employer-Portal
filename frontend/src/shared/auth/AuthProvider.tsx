@@ -1,9 +1,11 @@
 "use client";
 
 /* ============================================================================
-   AuthProvider — the admin portal's session boundary. It owns the in-memory
-   access token and the current super-admin identity, and it is the ONLY place
-   that talks to the /auth endpoints. Everything downstream reads `useAuth()`.
+   AuthProvider — the session boundary for a portal. It owns the in-memory
+   access token and the current user identity, and it is the ONLY place that
+   talks to the /auth endpoints. Everything downstream reads `useAuth()`. It is
+   portal-agnostic (the admin portal is the first consumer; the employer portal
+   is next in S1.3) — nothing here is admin-specific.
 
    Token strategy: the access token lives in memory (module state in client.ts +
    this provider). The refresh token is an httpOnly cookie the backend set at
@@ -28,7 +30,7 @@ import {
   setAccessToken,
 } from "../api/client";
 import type {
-  AdminUser,
+  SessionUser,
   AuthStatus,
   LoginOutcome,
   LoginResponse,
@@ -38,7 +40,7 @@ import type {
 
 interface AuthCtx {
   status: AuthStatus;
-  user: AdminUser | null;
+  user: SessionUser | null;
   login: (email: string, password: string) => Promise<LoginOutcome>;
   verifyMfa: (mfaToken: string, code: string) => Promise<void>;
   completeForcedReset: (resetToken: string, newPassword: string) => Promise<void>;
@@ -53,7 +55,7 @@ export function useAuth(): AuthCtx {
   return ctx;
 }
 
-function mapMe(raw: MeResponseRaw): AdminUser {
+function mapMe(raw: MeResponseRaw): SessionUser {
   return {
     id: raw.id,
     email: raw.email,
@@ -67,7 +69,7 @@ function mapMe(raw: MeResponseRaw): AdminUser {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
-  const [user, setUser] = useState<AdminUser | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
 
   const loadMe = useCallback(async () => {
     const raw = await apiFetch<MeResponseRaw>("/auth/me");

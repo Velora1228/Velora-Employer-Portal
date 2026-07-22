@@ -1,19 +1,19 @@
 /* ============================================================================
-   Admin API client — the single seam through which every admin request talks
-   to the FastAPI backend. It is a BOUNDARY piece (shell infrastructure), so it
-   lives in `shared/` and carries the cross-cutting context every call needs:
+   API client — the single seam through which every portal request talks to the
+   FastAPI backend. It is project-wide BOUNDARY infrastructure, so it lives in
+   `@/shared` and carries the cross-cutting context every call needs:
 
-     · Authorization: the in-memory super-admin access token (never localStorage;
-       the refresh token is an httpOnly cookie the backend manages).
+     · Authorization: the in-memory access token (never localStorage; the
+       refresh token is an httpOnly cookie the backend manages).
      · credentials: "include" so the refresh cookie rides along.
 
    Request scoping is NOT carried by this client via headers: the backend derives
    the caller's identity and tenant scope from the *signed JWT claims* (a
-   super-admin is platform-wide via the `is_super` claim), and where a specific
-   tenant is targeted it travels in the request *payload* (e.g. `company_id`),
-   authorized by that claim — never from a header (see Api/Deps.py). So routing
-   all traffic through here buys consistent auth and error handling; tenant
-   scope is the payload's job, not the client's.
+   super-admin is platform-wide via the `is_super` claim; a tenant user is bound
+   to their company), and where a specific tenant is targeted it travels in the
+   request *payload* (e.g. `company_id`), authorized by that claim — never from a
+   header (see Api/Deps.py). So routing all traffic through here buys consistent
+   auth and error handling; tenant scope is the payload's job, not the client's.
    ========================================================================== */
 
 const BASE_URL =

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, useToast } from "@/admin/shared";
+import { useAuth } from "@/shared";
+import { useToast } from "@/admin/shared";
 import { useUsers, useSetUserActive, useResetUserPassword } from "../api";
 import s from "./UsersList.module.css";
 

@@ -1,7 +1,11 @@
 /* Auth DTOs — mirror Backend/App/Schemas/auth.py. */
 
-/** GET /auth/me */
-export interface AdminUser {
+/** GET /auth/me — the authenticated user, portal-agnostic. Both the admin and
+ *  employer portals read this shape from `useAuth().user`. `role` is the backend
+ *  UserRole string (`company_admin`, `super_admin`, …); `isSuperAdmin` is the
+ *  authoritative admin flag; `permissions` is the backend-computed permission
+ *  set. */
+export interface SessionUser {
   id: string;
   email: string;
   role: string;
@@ -27,7 +31,7 @@ export interface TokenResponse {
   expires_in: number;
 }
 
-/** Raw /auth/me shape from the backend (snake_case), mapped to AdminUser. */
+/** Raw /auth/me shape from the backend (snake_case), mapped to SessionUser. */
 export interface MeResponseRaw {
   id: string;
   email: string;

@@ -5,7 +5,7 @@
    mapping: the list renders the API's fields as-is (same as companies). */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "@/admin/shared";
+import { apiFetch } from "@/shared";
 
 /** The subset of the backend UserRead the list consumes; other wire fields are
     ignored until a surface needs them. `role` is the backend UserRole value

@@ -12,7 +12,8 @@
    ========================================================================== */
 
 import Link from "next/link";
-import { useAuth, useHealth, ADMIN_NAV, PageHeader } from "@/admin/shared";
+import { useAuth, useHealth } from "@/shared";
+import { ADMIN_NAV, PageHeader } from "@/admin/shared";
 import { CompaniesSummary } from "@/admin/companies";
 import s from "./home.module.css";
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { AdminQueryProvider, AuthProvider, ToastProvider } from "@/admin/shared";
+import { AdminQueryProvider, AuthProvider } from "@/shared";
+import { ToastProvider } from "@/admin/shared";
 
 export const metadata: Metadata = {
   title: { default: "Admin console · Velora", template: "%s · Velora Admin" },
