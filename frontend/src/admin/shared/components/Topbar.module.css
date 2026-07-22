@@ -1,0 +1,149 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 60px;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.iconBtn:hover {
+  background: var(--surface-2);
+}
+.iconBtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.menuBtn {
+  display: none;
+}
+
+.userWrap {
+  position: relative;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px 5px 5px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+.user:hover {
+  background: var(--surface-2);
+  border-color: var(--border-faint);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--brand-weak);
+  color: var(--brand-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.userText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  text-align: left;
+  min-width: 0;
+}
+.userEmail {
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.userRole {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.chevron {
+  width: 15px;
+  height: 15px;
+  color: var(--faint);
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 168px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 10px 30px oklch(0.2 0.02 240 / 0.16);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.menuItem:hover {
+  background: var(--surface-2);
+}
+.menuItem svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.userEmail {
+  max-width: 180px;
+}
+
+@media (min-width: 861px) {
+  .iconBtn[aria-label="Open navigation"] {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .userText {
+    display: none;
+  }
+}
