@@ -23,8 +23,3 @@ export function FullPageMessage({ title, body }: { title: string; body: string }
     </div>
   );
 }
-
-/** Inline skeleton block for content-area loading within the shell. */
-export function SkeletonBlock({ height = 96 }: { height?: number }) {
-  return <div className={s.skeleton} style={{ height }} aria-hidden />;
-}

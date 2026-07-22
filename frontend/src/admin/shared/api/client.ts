@@ -6,28 +6,22 @@
      · Authorization: the in-memory super-admin access token (never localStorage;
        the refresh token is an httpOnly cookie the backend manages).
      · credentials: "include" so the refresh cookie rides along.
-     · X-Target-Company: the tenant a super-admin is acting on, when set. In
-       Slice 0 nothing sets it (platform-wide only); the hook exists so Slice 1+
-       cross-tenant reads/writes and their audit trail attach it consistently.
 
-   Auth actor identity is NOT sent from here — the backend derives it from the
-   JWT, so every audited mutation is attributed correctly simply by going
-   through this client. That is the whole point of routing all traffic through
-   one place: consistent auth, tenant, and error handling for free.
+   Request scoping is NOT carried by this client via headers: the backend derives
+   the caller's identity and tenant scope from the *signed JWT claims* (a
+   super-admin is platform-wide via the `is_super` claim), and where a specific
+   tenant is targeted it travels in the request *payload* (e.g. `company_id`),
+   authorized by that claim — never from a header (see Api/Deps.py). So routing
+   all traffic through here buys consistent auth and error handling; tenant
+   scope is the payload's job, not the client's.
    ========================================================================== */
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ??
   "http://localhost:8000/api/v1";
 
-/** Header the backend reads to let a super-admin act on a specific tenant.
- *  Confirm the exact name against Api/Deps.py before the first cross-tenant
- *  call in Slice 1; isolated here so it changes in one place. */
-const TARGET_COMPANY_HEADER = "X-Target-Company";
-
 interface ClientState {
   accessToken: string | null;
-  targetCompanyId: string | null;
   /** Registered by AuthProvider: attempt a token refresh, returning the new
    *  access token or null. Used for a single retry on 401. */
   refresh: (() => Promise<string | null>) | null;
@@ -37,17 +31,12 @@ interface ClientState {
 
 const state: ClientState = {
   accessToken: null,
-  targetCompanyId: null,
   refresh: null,
   onUnauthorized: null,
 };
 
 export function setAccessToken(token: string | null): void {
   state.accessToken = token;
-}
-
-export function setTargetCompany(companyId: string | null): void {
-  state.targetCompanyId = companyId;
 }
 
 export function registerAuthHandlers(handlers: {
@@ -85,9 +74,6 @@ function buildHeaders(opts: RequestOptions): Headers {
   if (opts.body !== undefined) headers.set("Content-Type", "application/json");
   if (!opts.anonymous && state.accessToken) {
     headers.set("Authorization", `Bearer ${state.accessToken}`);
-  }
-  if (state.targetCompanyId) {
-    headers.set(TARGET_COMPANY_HEADER, state.targetCompanyId);
   }
   return headers;
 }

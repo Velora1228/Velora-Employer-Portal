@@ -103,11 +103,16 @@ All backend traffic goes through `shared/api/client.ts`, which carries the
 cross-cutting context every call needs:
 
 - **Auth** — the in-memory super-admin access token. The refresh token is an
-  httpOnly cookie; the access token is never in localStorage.
-- **Tenant/audit** — `credentials: "include"`, plus a reserved `X-Target-Company`
-  header for when a super-admin acts on a specific tenant. Audit actor identity is
-  derived by the backend from the JWT, so routing every mutation through this
-  client attributes it correctly for free.
+  httpOnly cookie; the access token is never in localStorage. `credentials:
+  "include"` so the cookie rides along.
+- **Request scoping is NOT carried by the client via headers.** The backend
+  derives the caller's identity and tenant scope from the **signed JWT claims**
+  (a super-admin is platform-wide via the `is_super` claim), and where a specific
+  tenant is targeted it travels in the request **payload** (e.g. `company_id`),
+  authorized by that claim — never from a header (`Api/Deps.py`: scope comes from
+  "the token's signed claims — never from request bodies, query params, or
+  headers"). Audit actor identity is likewise derived from the JWT, so every
+  audited mutation is attributed correctly just by carrying the access token.
 - **Errors** — normalized to `ApiError { status, message, payload }`.
 
 ## 8. Shell responsibilities (thick boundaries, thin ergonomics)
@@ -171,6 +176,41 @@ coherent refactor, which shouldn't land mid-feature or perturb `main`. It is bes
 timed to when the Employee Portal branch merges to `main`.
 
 **Interim:** the Admin Portal vendors `useThemeController` into
-`src/admin/shared/theme/` (see the TODO there) so it stays self-contained and
-independent of unmerged branches. This copy migrates into `src/shared/` when that
-layer is created, and must not be allowed to drift before then.
+`src/admin/shared/theme/` so it stays self-contained and independent of unmerged
+branches. There are therefore two intentional copies (this one, and the Employee
+Portal's `src/lib/useThemeController.ts`). They are kept in sync **by contract,
+not by tooling** — no CI/synchronization machinery is warranted for a temporary,
+tiny, stable duplication.
+
+### 11.1 The theme behavioral contract (authoritative)
+
+The copies are disposable implementations of this contract; **the contract is the
+source of truth, not the code**. Both copies (and the root-layout pre-paint
+script) must honor exactly:
+
+- **localStorage key:** `velora-theme`
+- **Allowed stored values:** `light`, `dark`, `system`
+- **Applied attribute:** `data-theme` on `<html>`, resolved to `light` or `dark`
+  (never `system` — `system` resolves against `prefers-color-scheme`)
+- **Pre-paint resolution:** the root layout resolves and applies `data-theme`
+  before first paint, so no portal flashes the wrong theme on load; the hook then
+  keeps it in sync.
+
+Because both portals share one browser `localStorage`, gross contract violations
+(e.g. a renamed key or attribute) tend to surface quickly as visibly broken
+cross-portal theming. **Do not over-rely on this**, however: subtler divergences —
+initialization/pre-paint timing, `system`-theme resolution, or `prefers-color-scheme`
+listener behavior — can differ without any obvious signal. The freeze rule below,
+not visibility, is the actual guarantee.
+
+### 11.2 Extraction Trigger
+
+**The first time a *functional* change to the theme controller is required, the
+duplication ends.** Before introducing new behavior, consolidate both copies into
+the planned project-wide `src/shared/` layer and re-point all portals at the single
+primitive — do **not** modify one copy independently. Editing a copy to add
+behavior is the one thing this arrangement forbids; needing such an edit is the
+signal to do the extraction, not to fork further.
+
+Until that trigger fires, both copies are **frozen**: treat them as read-only
+snapshots of the contract above.

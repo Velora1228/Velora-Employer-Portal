@@ -20,7 +20,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import {
@@ -70,12 +69,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AdminUser | null>(null);
 
-  // Kept in a ref so the client's refresh handler always sees the latest value
-  // without re-registering on every render.
-  const applyToken = useCallback((token: string | null) => {
-    setAccessToken(token);
-  }, []);
-
   const loadMe = useCallback(async () => {
     const raw = await apiFetch<MeResponseRaw>("/auth/me");
     const mapped = mapMe(raw);
@@ -85,10 +78,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearSession = useCallback(() => {
-    applyToken(null);
+    setAccessToken(null);
     setUser(null);
     setStatus("anonymous");
-  }, [applyToken]);
+  }, []);
 
   /** Exchange the refresh cookie for a fresh access token. Returns the new
    *  token (also applied to the client) or null if the session is gone. */
@@ -98,22 +91,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: "POST",
         anonymous: true,
       });
-      applyToken(t.access_token);
+      setAccessToken(t.access_token);
       return t.access_token;
     } catch {
       return null;
     }
-  }, [applyToken]);
+  }, []);
 
-  // Register refresh + unauthorized handlers with the client exactly once.
-  const registered = useRef(false);
-  if (!registered.current) {
-    registered.current = true;
-    registerAuthHandlers({
-      refresh,
-      onUnauthorized: () => clearSession(),
-    });
-  }
+  // Register refresh + unauthorized handlers with the client (in an effect, not
+  // during render). Stable callbacks → registers once.
+  useEffect(() => {
+    registerAuthHandlers({ refresh, onUnauthorized: clearSession });
+  }, [refresh, clearSession]);
 
   // On mount: try to resume a session from the refresh cookie.
   useEffect(() => {
@@ -144,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: { email, password },
       });
       if (res.status === "authenticated" && res.access_token) {
-        applyToken(res.access_token);
+        setAccessToken(res.access_token);
         await loadMe();
         return { kind: "authenticated" };
       }
@@ -156,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resetToken: res.reset_token ?? "",
       };
     },
-    [applyToken, loadMe],
+    [loadMe],
   );
 
   const verifyMfa = useCallback(
@@ -166,10 +155,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         anonymous: true,
         body: { mfa_token: mfaToken, code },
       });
-      applyToken(t.access_token);
+      setAccessToken(t.access_token);
       await loadMe();
     },
-    [applyToken, loadMe],
+    [loadMe],
   );
 
   const completeForcedReset = useCallback(
@@ -179,10 +168,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         anonymous: true,
         body: { reset_token: resetToken, new_password: newPassword },
       });
-      applyToken(t.access_token);
+      setAccessToken(t.access_token);
       await loadMe();
     },
-    [applyToken, loadMe],
+    [loadMe],
   );
 
   const logout = useCallback(async () => {

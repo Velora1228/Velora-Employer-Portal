@@ -86,6 +86,40 @@ stays on this service**, other services verify with the public key only. Refresh
 tokens are opaque, DB-backed, and rotate on every use (reuse ⇒ the whole token
 family is revoked). See `.env.example` for all M2 settings.
 
+## CORS & deployment topology
+
+**Production is same-origin.** Each frontend portal is served behind a reverse
+proxy that routes `/api/*` to this API and everything else to the Next app, so
+the browser only ever calls the API on the origin it was served from. That means
+**production runs with no CORS layer at all** — and by design: a same-origin
+deployment keeps the auth cookie first-party, so it uses the strongest posture
+(`HttpOnly` + `Secure` + `SameSite=Strict`) with no credentialed-CORS relaxation,
+and it removes CORS misconfiguration as an entire class of risk. (The admin
+console is expected to run on its own origin, still same-origin with the API via
+its own proxy, so its super-admin session cookie is isolated from the customer
+portals.)
+
+**CORS exists only for local development**, where the Next dev server (`:3000`)
+and this API (`:8000`) are unavoidably different origins. `CORSMiddleware` is
+mounted **only when `VELORA_CORS_ALLOW_ORIGINS` is non-empty** — an empty list
+(the default) means the middleware is never added. So the production behavior is
+the zero-config default; development is the explicit opt-in.
+
+Config is therefore **secure-by-default**: the shipped defaults are the
+production values, and only local dev loosens them, via environment variables:
+
+```bash
+# local dev only (plain-HTTP localhost, cross-origin dev servers)
+VELORA_CORS_ALLOW_ORIGINS='["http://localhost:3000"]'   # JSON list; enables CORS w/ credentials
+VELORA_REFRESH_COOKIE_SECURE=false                      # allow the refresh cookie over http://localhost
+```
+
+`SameSite=Strict` needs no dev override: `localhost:3000` ↔ `localhost:8000` are
+*same-site* (SameSite ignores port), so the refresh cookie is still sent on the
+same-origin `/auth/refresh` XHR. Because API calls authenticate with a Bearer
+header (not a cookie) and the only cookie-authed endpoint is `/auth/refresh`
+(protected by `SameSite=Strict`), the design is CSRF-resistant by construction.
+
 ## Tests
 Tests need a disposable Postgres and truncate tenant data between cases — use a
 dedicated test database, never a real one.

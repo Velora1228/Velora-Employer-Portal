@@ -11,5 +11,5 @@
    through the public barrel), never from an internal path.
    ========================================================================== */
 
-/** Canonical route base for this module (used by nav + cross-links). */
-export const COMPANIES_ROUTE = "/admin/companies";
+// Reserved module slot — no public API yet (Slice 1 populates this barrel).
+export {};
