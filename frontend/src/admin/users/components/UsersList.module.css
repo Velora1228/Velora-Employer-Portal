@@ -48,6 +48,46 @@
   color: var(--muted);
 }
 
+.actions {
+  white-space: nowrap;
+}
+
+.action {
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--brand-text);
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.action:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.action.danger {
+  color: var(--critical-fg);
+  border-color: var(--critical-border);
+}
+
+.confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  color: var(--ink-2);
+}
+
+.selfNote {
+  color: var(--faint);
+}
+
 .state {
   color: var(--muted);
   font-size: 0.92rem;

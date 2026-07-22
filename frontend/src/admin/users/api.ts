@@ -1,12 +1,10 @@
 "use client";
 
-/* Users data layer — the module owns its hook, built on the shared API client
-   and exposed only through the barrel. No wire→view mapping: the list renders
-   the API's fields as-is (same as companies). The query key is inlined — there
-   is one consumer and nothing invalidates it yet; a userKeys factory is earned
-   only when a mutation needs to invalidate this list. */
+/* Users data layer — the module owns its keys, query, and mutations, built on
+   the shared API client and exposed only through the barrel. No wire→view
+   mapping: the list renders the API's fields as-is (same as companies). */
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/admin/shared";
 
 /** The subset of the backend UserRead the list consumes; other wire fields are
@@ -19,9 +17,36 @@ export interface User {
   is_active: boolean;
 }
 
+/* Now earned: the list query reads this key and the mutation invalidates it —
+   two consumers. */
+export const userKeys = {
+  list: () => ["users", "list"] as const,
+};
+
 export function useUsers() {
   return useQuery({
-    queryKey: ["users", "list"],
+    queryKey: userKeys.list(),
     queryFn: () => apiFetch<User[]>("/users"),
+  });
+}
+
+/* Toggle a user's access. Deactivate uses the dedicated endpoint (it emits a
+   specific `user_deactivated` audit event and revokes sessions); reactivate
+   uses PATCH (no dedicated reactivate endpoint exists). Both revoke/restore via
+   the backend — the frontend just refreshes the list on settle. */
+export function useSetUserActive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
+      if (active) {
+        await apiFetch<unknown>(`/users/${id}`, {
+          method: "PATCH",
+          body: { is_active: true },
+        });
+      } else {
+        await apiFetch<unknown>(`/users/${id}/deactivate`, { method: "POST" });
+      }
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: userKeys.list() }),
   });
 }
