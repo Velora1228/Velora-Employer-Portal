@@ -1,10 +1,11 @@
 /* ============================================================================
    `companies/` module — PUBLIC API.
 
-   Slice 1 (read-only): the companies list surface + its home summary. Internal
-   files (api, types, components) are reached only through this barrel. Detail
-   and mutations are intentionally not here yet.
+   Read (Slice 1): the companies list + its home summary.
+   Write (Slice 2): the onboarding form (create company + invite first admin).
+   Internal files are reached only through this barrel.
    ========================================================================== */
 
 export { CompaniesList } from "./components/CompaniesList";
 export { CompaniesSummary } from "./CompaniesSummary";
+export { CompanyOnboardForm } from "./components/CompanyOnboardForm";
