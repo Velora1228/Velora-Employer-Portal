@@ -8,10 +8,9 @@
    into another's keys. That keeps server state consistent without coupling
    modules.
 
-   NOTE (naming): the exported provider is still `AdminQueryProvider` — a rename
-   to a portal-neutral name is deferred to S1.3, when the employer portal becomes
-   the second consumer and actually motivates it. Renaming before that would be
-   speculative churn.
+   Named `QueryProvider` (portal-neutral): the employer portal is now the second
+   consumer (F1 Roster mounts it alongside admin), which is the moment the rename
+   off the original admin-only name was reserved for.
    ========================================================================== */
 
 import { useState } from "react";
@@ -40,7 +39,7 @@ function makeQueryClient(): QueryClient {
   });
 }
 
-export function AdminQueryProvider({ children }: { children: React.ReactNode }) {
+export function QueryProvider({ children }: { children: React.ReactNode }) {
   // One client per browser session, created lazily so it isn't shared across
   // requests on the server.
   const [client] = useState(makeQueryClient);

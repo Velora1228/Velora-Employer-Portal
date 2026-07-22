@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminQueryProvider, AuthProvider } from "@/shared";
+import { QueryProvider, AuthProvider } from "@/shared";
 import { ToastProvider } from "@/admin/shared";
 
 export const metadata: Metadata = {
@@ -19,10 +19,10 @@ export default function AdminRootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AdminQueryProvider>
+    <QueryProvider>
       <AuthProvider>
         <ToastProvider>{children}</ToastProvider>
       </AuthProvider>
-    </AdminQueryProvider>
+    </QueryProvider>
   );
 }

@@ -16,7 +16,7 @@
    ========================================================================== */
 
 // Server-state cache
-export { AdminQueryProvider } from "./api/query";
+export { QueryProvider } from "./api/query";
 
 // API client (each portal's api/ layer builds on this)
 export { apiFetch, ApiError } from "./api/client";
