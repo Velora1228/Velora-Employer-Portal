@@ -1,13 +1,23 @@
 "use client";
 
-/* Companies data layer — the module owns its query keys and hooks, built on the
-   shared API client, and exposes them only through the barrel. This is the
-   template every feature module follows. Only the one key/hook actually used is
-   defined (no speculative detail()/mutation keys yet). */
+/* Companies data layer — the module owns its query key(s) and hook, built on
+   the shared API client and exposed only through the barrel. The Company shape
+   is small enough to live here directly. There is deliberately NO wire→view
+   mapping: the list renders the API's fields as-is, so a mapping layer would be
+   ceremony. Introduce a view model only when a surface needs a real transform
+   (multiple renames, computed fields, or redaction). */
 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/admin/shared";
-import { type Company, type CompanyRaw, toCompany } from "./types";
+
+/** The subset of the backend CompanyRead the admin UI consumes; extra wire
+    fields are ignored. */
+export interface Company {
+  id: string;
+  name: string;
+  industry: string | null;
+  created_at: string;
+}
 
 export const companyKeys = {
   list: () => ["companies", "list"] as const,
@@ -16,9 +26,6 @@ export const companyKeys = {
 export function useCompanies() {
   return useQuery({
     queryKey: companyKeys.list(),
-    queryFn: async (): Promise<Company[]> => {
-      const raw = await apiFetch<CompanyRaw[]>("/companies");
-      return raw.map(toCompany);
-    },
+    queryFn: () => apiFetch<Company[]>("/companies"),
   });
 }

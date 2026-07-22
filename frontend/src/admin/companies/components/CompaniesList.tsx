@@ -36,7 +36,7 @@ export function CompaniesList() {
             <td className={s.td}>{c.name}</td>
             <td className={s.td}>{c.industry ?? "—"}</td>
             <td className={s.td}>
-              {new Date(c.createdAt).toLocaleDateString(undefined, {
+              {new Date(c.created_at).toLocaleDateString(undefined, {
                 year: "numeric",
                 month: "short",
                 day: "numeric",
