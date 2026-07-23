@@ -21,7 +21,19 @@ export interface User {
    two consumers. */
 export const userKeys = {
   list: () => ["users", "list"] as const,
+  roles: () => ["users", "roles"] as const,
 };
+
+/** One entry of the backend role catalog (GET /users/roles). `assignable` is
+    computed for the current actor; `scope` segments tenant vs platform roles. */
+export interface RoleInfo {
+  value: string;
+  label: string;
+  description: string;
+  scope: "tenant" | "platform";
+  assignable: boolean;
+  restriction: string | null;
+}
 
 export function useUsers() {
   return useQuery({
@@ -59,6 +71,28 @@ export function useResetUserPassword() {
   return useMutation({
     mutationFn: (id: string) =>
       apiFetch<unknown>(`/users/${id}/reset-password`, { method: "POST" }),
+    onSettled: () => qc.invalidateQueries({ queryKey: userKeys.list() }),
+  });
+}
+
+/** The role catalog for the current actor — drives the change-role picker.
+    Rarely changes, so cache it a while. */
+export function useAssignableRoles() {
+  return useQuery({
+    queryKey: userKeys.roles(),
+    queryFn: () => apiFetch<RoleInfo[]>("/users/roles"),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/* Change a user's role. The backend treats this as a security event (it revokes
+   the target's sessions and forces re-auth under the new role) and rejects any
+   super-boundary crossing. The frontend just refreshes the list on settle. */
+export function useChangeRole() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, role }: { id: string; role: string }) =>
+      apiFetch<unknown>(`/users/${id}`, { method: "PATCH", body: { role } }),
     onSettled: () => qc.invalidateQueries({ queryKey: userKeys.list() }),
   });
 }

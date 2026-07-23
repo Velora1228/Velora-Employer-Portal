@@ -170,24 +170,46 @@ def update_user(
     is_active: Optional[bool] = None,
 ) -> User:
     user = get_user(db, user_id)
-    # Safety invariants (checked against current state, before mutating):
+    old_role = user.role
+    role_changing = role is not None and role != old_role
+
+    # ---- Safety invariants (checked against current state, before mutating) ----
     if is_active is False:
         _guard_self_deactivation(principal, user)
+    if role_changing and (role == UserRole.SUPER_ADMIN or old_role == UserRole.SUPER_ADMIN):
+        # Crossing the super_admin boundary would require company (re)assignment
+        # (a tenant role needs a company per ck_users_non_super_admin_has_company;
+        # a super has none) and is a platform operation, out of scope for this
+        # console. Reject cleanly (a bare attempt would otherwise hit the DB CHECK
+        # as a 500). Super provisioning happens via create_user.
+        raise ValidationError(
+            "Changing a user to or from super administrator isn't supported here."
+        )
     _guard_super_admin_floor(db, user, deactivating=(is_active is False), new_role=role)
-    if role is not None and role != user.role:
-        if role == UserRole.SUPER_ADMIN and not principal.is_super_admin:
-            raise PermissionDenied("only a super_admin may grant super_admin")
+
+    # A role change is a security event: bump token_version (rejects outstanding
+    # ACCESS tokens on their next request, per Api/Deps.py) AND revoke refresh
+    # tokens, so every active session is terminated and the user must re-auth
+    # under the new role — consistent with deactivate / password-reset.
+    event: dict = {"event": "user_updated"}
+    if role_changing:
         user.role = role
-        user.token_version = (user.token_version or 0) + 1  # perms changed → invalidate tokens
+        user.token_version = (user.token_version or 0) + 1
+        _revoke_sessions(db, user.id)
+        event = {"event": "user_role_changed", "from": old_role.value, "to": role.value}
     if is_active is not None:
         user.is_active = is_active
         if not is_active:
             user.token_version = (user.token_version or 0) + 1
             _revoke_sessions(db, user.id)
+            if not role_changing:
+                event = {"event": "user_deactivated"}
+        elif not role_changing:
+            event = {"event": "user_reactivated"}
     audit_service.record_event(
         db, company_id=user.company_id, actor_user_id=principal.user_id,
         action=AuditAction.UPDATE, entity_type="user", entity_id=user.id,
-        detail={"event": "user_updated"},
+        detail=event,
     )
     return user
 
