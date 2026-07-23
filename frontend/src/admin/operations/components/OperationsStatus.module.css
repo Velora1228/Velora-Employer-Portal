@@ -1,0 +1,76 @@
+/* ---- Verdict hero: the answer to "does the platform need attention?" ---- */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.hero[data-tone="positive"] { background: var(--positive-bg); border-color: var(--positive-border); }
+.hero[data-tone="caution"]  { background: var(--caution-bg);  border-color: var(--caution-border); }
+.hero[data-tone="critical"] { background: var(--critical-bg); border-color: var(--critical-border); }
+.heroIcon { width: 2rem; height: 2rem; flex: none; }
+.hero[data-tone="positive"] .heroIcon { color: var(--positive-fg); }
+.hero[data-tone="caution"]  .heroIcon { color: var(--caution-fg); }
+.hero[data-tone="critical"] .heroIcon { color: var(--critical-fg); }
+.hero[data-tone="neutral"]  .heroIcon { color: var(--muted); }
+.heroTitle { font-size: 1.2rem; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+.heroSub { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+
+/* ---- Concise health indicators ---- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tileLabel { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faint); }
+.tileValue { font-size: 1.15rem; font-weight: 600; color: var(--ink); }
+.tileHint { font-size: 0.7rem; color: var(--faint); }
+.tile[data-tone="positive"] .tileValue { color: var(--positive-fg); }
+.tile[data-tone="caution"]  .tileValue { color: var(--caution-fg); }
+.tile[data-tone="critical"] .tileValue { color: var(--critical-fg); }
+
+/* ---- Detail sections ---- */
+.section { margin-top: 28px; }
+.sectionTitle {
+  font-size: 0.95rem; font-weight: 600; color: var(--ink);
+  padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border-faint);
+}
+.empty { font-size: 0.9rem; color: var(--muted); padding: 8px 0; }
+
+.alertList { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.alertRow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.alertRow + .alertRow { border-top: 1px solid var(--border-faint); }
+.alertMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.alertType { font-size: 0.9rem; font-weight: 500; color: var(--ink); }
+.alertMetric { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.alertDate { font-size: 0.78rem; color: var(--faint); white-space: nowrap; }
+
+.badge {
+  flex: none; font-size: 0.72rem; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; border: 1px solid;
+}
+.badge[data-tone="critical"] { color: var(--critical-fg); background: var(--critical-bg); border-color: var(--critical-border); }
+.badge[data-tone="caution"]  { color: var(--caution-fg);  background: var(--caution-bg);  border-color: var(--caution-border); }
+.badge[data-tone="info"]     { color: var(--info-fg);     background: var(--info-bg);     border-color: var(--info-border); }
+.badge[data-tone="neutral"]  { color: var(--muted);       background: var(--surface-3);   border-color: var(--border); }
+
+.covMeta { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; }
+.covGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+
+.retry {
+  font: inherit; font-size: inherit; color: var(--brand-text);
+  background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline;
+}

@@ -44,8 +44,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: "Operations",
     href: "/admin/operations",
     icon: Activity,
-    reserved: true,
-    hint: "Delinquency, labels, and monitoring.",
   },
   {
     id: "ml",
