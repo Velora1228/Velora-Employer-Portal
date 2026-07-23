@@ -3,6 +3,7 @@
 import {
   createContext, useContext, useCallback, useEffect, useMemo, useRef, useState,
 } from "react";
+import { useAuth, type SessionUser } from "@/shared";
 import type { OperationsData, Tenant } from "@/lib/types";
 import type { Role, Viewer } from "@/lib/permissions";
 import {
@@ -49,6 +50,16 @@ function systemDark(): boolean {
     window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
+/* Map the live session (from the shared AuthProvider) onto the Viewer shape the
+   employer UI already consumes, so no downstream component changes. GAPs vs the
+   old fixture identity: /auth/me carries no display name yet, so `name` falls
+   back to the email; `role` is the backend UserRole string, which is 1:1 with
+   the frontend Role union for tenant users (a super_admin never reaches this
+   provider — RequireEmployer redirects it to /admin before mount). */
+function sessionToViewer(u: SessionUser): Viewer {
+  return { role: u.role as Role, email: u.email, name: u.email };
+}
+
 export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>(DEFAULT_ROLE);
   const [scenario, setScenario] = useState<Scenario>("healthy");
@@ -60,7 +71,17 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const viewer = VIEWERS[role];
+  // Identity now comes from the live session. The RequireEmployer guard above
+  // this provider guarantees `user` is present; VIEWERS[role] is only a
+  // defensive fallback (never rendered in practice). `role`/`setRole` remain in
+  // the context (dormant) for a future impersonation affordance; the demo role
+  // switcher that drove them is hidden (see DemoControls).
+  const { user } = useAuth();
+  const viewer = user ? sessionToViewer(user) : VIEWERS[role];
+  const tenant: Tenant = {
+    ...TENANT,
+    company_id: user?.companyId ?? TENANT.company_id,
+  };
   const data = useMemo(() => getOperationsData(scenario, stale), [scenario, stale]);
 
   /* ---- Theme: read persisted choice, resolve, reflect on <html> --------- */
@@ -102,7 +123,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, [reload]);
 
   const value: PortalCtx = {
-    tenant: TENANT,
+    tenant,
     now: NOW,
     viewer,
     setRole: (r) => { setRole(r); reload(); },

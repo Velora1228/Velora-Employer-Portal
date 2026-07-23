@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { FlaskConical, ChevronDown, Check } from "lucide-react";
 import { usePortal, type UIState } from "@/components/providers/PortalProvider";
-import { ROLE_LABELS, type Role } from "@/lib/permissions";
 import type { Scenario } from "@/lib/fixtures";
 import { useDismiss } from "@/lib/useDismiss";
 import c from "./controls.module.css";
@@ -19,13 +18,12 @@ const STATES: { id: UIState; label: string }[] = [
   { id: "loading", label: "Loading" },
   { id: "error", label: "Error" },
 ];
-const ROLES: Role[] = ["company_admin", "finance_officer", "hr_manager", "compliance_officer"];
 
 /** Preview affordance — lets a reviewer walk every data & permission state.
     Not part of the shipped portal; removed when wired to the live API. */
 export function DemoControls() {
   const {
-    scenario, setScenario, stale, setStale, uiState, setUIState, viewer, setRole,
+    scenario, setScenario, stale, setStale, uiState, setUIState,
   } = usePortal();
   const [open, setOpen] = useState(false);
   const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
@@ -79,19 +77,10 @@ export function DemoControls() {
             Stale recompute
           </button>
 
-          <div className={c.divider} />
-          <p className={c.panelHead}>View as role</p>
-          {ROLES.map((r) => (
-            <button
-              key={r}
-              className={c.menuItem}
-              data-selected={viewer.role === r || undefined}
-              onClick={() => setRole(r)}
-            >
-              {viewer.role === r ? <Check className={c.check} aria-hidden /> : <span style={{ width: "1rem" }} aria-hidden />}
-              {ROLE_LABELS[r]}
-            </button>
-          ))}
+          {/* The "View as role" switcher was removed: identity now comes from
+              the live session (see PortalProvider.sessionToViewer), so faking a
+              role would misrepresent the signed-in user. The scenario/state
+              controls remain — they drive the still-fixture business data. */}
           <p className={t.demoTag}>Preview data — not part of the shipped portal.</p>
         </div>
       )}

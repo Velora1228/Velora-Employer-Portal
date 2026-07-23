@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown, UserCog, SlidersHorizontal, LifeBuoy, LogOut } from "lucide-react";
+import { useAuth } from "@/shared";
 import { usePortal } from "@/components/providers/PortalProvider";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { useDismiss } from "@/lib/useDismiss";
@@ -15,8 +17,23 @@ function initials(name: string): string {
 
 export function UserMenu() {
   const { viewer } = usePortal();
+  const { logout } = useAuth();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const ref = useDismiss<HTMLDivElement>(open, () => setOpen(false));
+
+  const onSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      // Whether or not the network call succeeds, the session is cleared
+      // client-side; land on the login screen. (RequireEmployer would also
+      // bounce an anonymous session here, but redirect explicitly for speed.)
+      router.replace("/login");
+    }
+  };
 
   return (
     <div className={c.pop} ref={ref}>
@@ -45,7 +62,9 @@ export function UserMenu() {
           <button className={c.menuItem} role="menuitem"><SlidersHorizontal aria-hidden />Preferences</button>
           <button className={c.menuItem} role="menuitem"><LifeBuoy aria-hidden />Help &amp; support</button>
           <div className={c.divider} />
-          <button className={c.menuItem} role="menuitem" data-danger="true"><LogOut aria-hidden />Sign out</button>
+          <button className={c.menuItem} role="menuitem" data-danger="true" onClick={onSignOut} disabled={signingOut}>
+            <LogOut aria-hidden />{signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       )}
     </div>

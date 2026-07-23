@@ -1,14 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { PortalProvider } from "@/components/providers/PortalProvider";
-import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Operations · Velora",
+  title: { default: "Velora", template: "%s · Velora" },
   description:
-    "Employer operations hub for the Velora salary-advance program — portfolio health, approvals, and workforce activity.",
+    "Velora — the operating system for employer-sponsored salary advances.",
 };
 
 export const viewport: Viewport = {
@@ -29,11 +27,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>
-        <PortalProvider>
-          <AppShell>{children}</AppShell>
-        </PortalProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

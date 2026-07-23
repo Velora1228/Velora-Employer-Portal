@@ -76,6 +76,16 @@ class Settings(BaseSettings):
     # Path-scoped so the browser only sends the refresh token to the auth routes.
     refresh_cookie_path: str = Field(default="/api/v1/auth")
 
+    # ---- CORS (development only) ---------------------------------------------
+    # Empty by default, and DELIBERATELY so: in production the frontend is served
+    # same-origin behind the reverse proxy (``/api/*`` -> this API, everything
+    # else -> the Next app), so the browser never makes a cross-origin request
+    # and no CORS layer is mounted at all (see App/Main.py). Set this ONLY for
+    # local development, where the Next dev server (:3000) and this API (:8000)
+    # are different origins. Parsed as a JSON list, e.g.
+    #   VELORA_CORS_ALLOW_ORIGINS='["http://localhost:3000"]'
+    cors_allow_origins: list[str] = Field(default_factory=list)
+
     # ---- MFA (TOTP) ----------------------------------------------------------
     mfa_issuer: str = Field(default="Velora")
     # Fernet key (urlsafe base64, 32 bytes) used to encrypt mfa_secret at rest.

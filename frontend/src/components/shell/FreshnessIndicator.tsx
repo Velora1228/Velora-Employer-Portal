@@ -20,6 +20,7 @@ export function FreshnessIndicator() {
         {relativeTime(last_recomputed_at, now, tenant.locale)}
       </span>
       <InfoTip
+        placement="bottom"
         label="Delinquency & outcome figures are computed as of this business date; last recomputed at the time shown. Outstanding exposure and disbursement update live."
       />
     </span>

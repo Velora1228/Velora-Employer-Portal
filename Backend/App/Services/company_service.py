@@ -8,7 +8,7 @@ point at. super_admin's session bypasses RLS, so the write to the new tenant's
 ``policy_rules`` is permitted by the ``tenant_isolation`` policy's super clause.
 """
 import uuid
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -60,3 +60,14 @@ def get_company(db: Session, principal: Principal, company_id: uuid.UUID) -> Com
     if company is None:
         raise NotFoundError("company not found")
     return company
+
+
+def list_companies(db: Session) -> List[Company]:
+    """List companies, ordered by name. Visibility is enforced entirely by RLS:
+    the ``companies_rw`` policy is ``USING (id = current_company_id OR is_super)``,
+    so a super_admin session sees every tenant and a tenant session sees only its
+    own row — no filtering needed here. Companies are a low-cardinality tenant
+    table, so an ordered full list is returned; pagination is deliberately
+    deferred until a high-cardinality listing (e.g. users) actually needs it.
+    """
+    return list(db.execute(select(Company).order_by(Company.name)).scalars().all())

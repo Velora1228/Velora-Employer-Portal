@@ -164,3 +164,21 @@
   border: 5px solid transparent;
   border-top-color: var(--ink);
 }
+
+/* Downward variant — for triggers near the TOP of the viewport (e.g. the
+   topbar), where the default upward bubble would clip off the top edge. */
+.tipBubble[data-placement="bottom"] {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+  transform: translateX(-50%) translateY(-4px);
+}
+.tipWrap:hover .tipBubble[data-placement="bottom"],
+.tipTrigger:focus-visible + .tipBubble[data-placement="bottom"] {
+  transform: translateX(-50%) translateY(0);
+}
+.tipBubble[data-placement="bottom"]::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--ink);
+}
