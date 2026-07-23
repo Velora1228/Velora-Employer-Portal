@@ -1,0 +1,43 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  text-decoration: none;
+  transition: border-color var(--dur-fast, 120ms) ease, background var(--dur-fast, 120ms) ease;
+}
+.tile:hover { background: var(--surface-2); border-color: var(--border-strong); }
+
+.label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+}
+
+/* Status-first headline: tone-colored, with a leading status dot. */
+.headline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--neutral-solid); }
+
+.tile[data-tone="positive"] .headline { color: var(--positive-fg); }
+.tile[data-tone="positive"] .dot { background: var(--positive-solid); }
+.tile[data-tone="caution"] .headline { color: var(--caution-fg); }
+.tile[data-tone="caution"] .dot { background: var(--caution-solid); }
+.tile[data-tone="critical"] .headline { color: var(--critical-fg); }
+.tile[data-tone="critical"] .dot { background: var(--critical-solid); }
+.tile[data-tone="info"] .headline { color: var(--ink); }
+.tile[data-tone="info"] .dot { background: var(--info-solid); }
+.tile[data-tone="neutral"] .headline { color: var(--ink); }
+
+.caption { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }

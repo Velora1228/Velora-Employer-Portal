@@ -15,6 +15,9 @@ import Link from "next/link";
 import { useAuth, useHealth } from "@/shared";
 import { ADMIN_NAV, PageHeader } from "@/admin/shared";
 import { CompaniesSummary } from "@/admin/companies";
+import { UsersSummary } from "@/admin/users";
+import { MlSummary } from "@/admin/ml";
+import { OperationsSummary } from "@/admin/operations";
 import s from "./home.module.css";
 
 function HealthTile() {
@@ -81,8 +84,15 @@ export default function AdminOverviewPage() {
 
       {/* App-level summary tiles. Module summaries (Companies, Users, …) get
           composed into this grid as each slice lands. */}
+      {/* Module summaries + app-level tiles, composed via static barrel imports.
+          Health-forward order: the "does anything need attention?" signals lead,
+          then the entities, then session. Each summary is module-owned and
+          reuses that module's existing query — this page only assembles them. */}
       <div className={s.grid}>
+        <OperationsSummary />
         <CompaniesSummary />
+        <UsersSummary />
+        <MlSummary />
         <HealthTile />
         <SessionTile />
       </div>

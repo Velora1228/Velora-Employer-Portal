@@ -1,27 +1,22 @@
 "use client";
 
-/* The module's contribution to the operational home. It is imported statically
-   from the barrel by the home page — the first exercise of the composition
-   seam (Architecture §9). Deliberately minimal: it reuses the list query for a
-   count, adds no new endpoint or hook. */
+/* The module's contribution to the overview dashboard. Answers "How many
+   organizations are active?" — reuses the list query for a count, adds no
+   endpoint or hook, and renders the shared SummaryTile. */
 
-import Link from "next/link";
+import { SummaryTile } from "@/admin/shared";
 import { useCompanies } from "./api";
-import s from "./CompaniesSummary.module.css";
 
 export function CompaniesSummary() {
   const { data, isLoading, isError } = useCompanies();
-  const count = data?.length ?? 0;
-
+  const n = data?.length ?? 0;
   return (
-    <Link href="/admin/companies" className={s.tile}>
-      <span className={s.head}>Companies</span>
-      <span className={s.value}>
-        {isLoading ? "…" : isError ? "—" : count}
-      </span>
-      <span className={s.sub}>
-        {isError ? "Couldn’t load" : "onboarded — view all"}
-      </span>
-    </Link>
+    <SummaryTile
+      href="/admin/companies"
+      label="Organizations"
+      headline={isLoading ? "…" : isError ? "Unavailable" : `${n} active`}
+      caption={isError ? "Couldn’t load" : n === 1 ? "company onboarded" : "companies onboarded"}
+      tone={isError ? "neutral" : "info"}
+    />
   );
 }
