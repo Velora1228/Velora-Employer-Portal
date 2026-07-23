@@ -7,19 +7,18 @@
 
 import { SummaryTile } from "@/admin/shared";
 import { useAlerts } from "./api";
+import { platformAttention } from "./status";
 
 export function OperationsSummary() {
   const { data, isLoading, isError } = useAlerts();
-  const alerts = data ?? [];
-  const n = alerts.length;
-  const hasCritical = alerts.some((a) => a.severity === "critical");
+  const st = platformAttention(data ?? []);
   return (
     <SummaryTile
       href="/admin/operations"
       label="Operations"
-      headline={isLoading ? "…" : isError ? "Unavailable" : n === 0 ? "All clear" : "Needs attention"}
-      caption={isError ? "Couldn’t load" : n === 0 ? "no open alerts" : `${n} open alert${n > 1 ? "s" : ""}`}
-      tone={isError ? "neutral" : n === 0 ? "positive" : hasCritical ? "critical" : "caution"}
+      headline={isLoading ? "…" : isError ? "Unavailable" : st.headline}
+      caption={isError ? "Couldn’t load" : st.detail}
+      tone={isError ? "neutral" : st.tone}
     />
   );
 }

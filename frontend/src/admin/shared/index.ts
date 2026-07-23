@@ -31,3 +31,6 @@ export type { SummaryTone } from "./components/SummaryTile";
 // Information architecture (single source of truth for sidebar + home quick-nav)
 export { ADMIN_NAV } from "./nav";
 export type { AdminNavItem } from "./nav";
+
+// Display helper: humanize raw backend identifiers (metric / alert keys)
+export { humanizeKey } from "./format";

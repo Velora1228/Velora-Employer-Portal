@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { humanizeKey } from "@/admin/shared";
 import { useModels, type ModelVersion } from "../api";
 import s from "./ModelRegistry.module.css";
 
@@ -44,7 +45,7 @@ function Detail({ m }: { m: ModelVersion }) {
         <dl className={s.metrics}>
           {Object.entries(metrics).map(([k, v]) => (
             <div className={s.metric} key={k}>
-              <dt>{k}</dt>
+              <dt>{humanizeKey(k)}</dt>
               <dd className={s.mono}>{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
             </div>
           ))}

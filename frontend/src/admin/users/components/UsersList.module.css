@@ -35,8 +35,10 @@
   color: var(--ink);
 }
 
+/* No text-transform: the role label is the canonical RoleDefinition wording
+   (e.g. "HR manager"), rendered verbatim to match the change-role picker. */
 .role {
-  text-transform: capitalize;
+  color: var(--ink);
 }
 
 .status {
