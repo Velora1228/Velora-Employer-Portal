@@ -1,0 +1,128 @@
+name: CI
+
+# Quality gate for every change reaching main. Runs the same checks the playbook
+# already requires (backend pytest; frontend typecheck + lint + build) so they
+# are enforced automatically instead of by memory. Safe to run in CI because the
+# test suite is disposable-DB-only by construction (see Backend/Tests/conftest.py).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGPASSWORD: postgres
+      # The suite prefers these dedicated test URLs; conftest maps them onto the
+      # runtime vars before settings load and refuses to run unless the target
+      # DB name contains "test". Points at the disposable velora_test only.
+      VELORA_TEST_DATABASE_URL: postgresql+psycopg2://velora_app:velora_app@localhost:5432/velora_test
+      VELORA_TEST_MIGRATE_DATABASE_URL: postgresql+psycopg2://velora_migrate:velora_migrate@localhost:5432/velora_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: Backend/pyproject.toml
+
+      - name: Provision roles and disposable test database
+        # Mirrors Infra/provision_roles.sql (which hardcodes the dev DB name).
+        # Roles are cluster-wide; the schema grants + extension run inside
+        # velora_test. Table privileges for velora_app are granted by migration
+        # 0003, so nothing extra is needed here.
+        run: |
+          psql "postgresql://postgres@localhost:5432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'velora_migrate') THEN
+              CREATE ROLE velora_migrate LOGIN PASSWORD 'velora_migrate' BYPASSRLS;
+            END IF;
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'velora_app') THEN
+              CREATE ROLE velora_app LOGIN PASSWORD 'velora_app' NOBYPASSRLS;
+            END IF;
+          END
+          $$;
+          SQL
+          psql "postgresql://postgres@localhost:5432/postgres" -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE velora_test OWNER velora_migrate;"
+          psql "postgresql://postgres@localhost:5432/velora_test" -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT CONNECT ON DATABASE velora_test TO velora_app, velora_migrate;
+          GRANT USAGE, CREATE ON SCHEMA public TO velora_migrate;
+          GRANT USAGE ON SCHEMA public TO velora_app;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          SQL
+
+      - name: Install backend (with dev extras)
+        run: pip install -e ".[dev]"
+
+      - name: Generate ephemeral signing keys
+        # Never commit key material. A fresh Ed25519 keypair (JWT) + Fernet key
+        # (MFA-secret encryption) are generated per run. The keypair lands at the
+        # config's default paths (relative to Backend/); the Fernet key is passed
+        # by env for the pytest step.
+        run: |
+          mkdir -p Secrets
+          python - <<'PY'
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives import serialization as s
+          k = Ed25519PrivateKey.generate()
+          with open("Secrets/jwt_ed25519_private.pem", "wb") as f:
+              f.write(k.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()))
+          with open("Secrets/jwt_ed25519_public.pem", "wb") as f:
+              f.write(k.public_key().public_bytes(s.Encoding.PEM, s.PublicFormat.SubjectPublicKeyInfo))
+          PY
+          echo "VELORA_MFA_ENCRYPTION_KEY=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')" >> "$GITHUB_ENV"
+
+      - name: Run test suite
+        run: pytest
+
+  frontend:
+    name: Frontend · typecheck · lint · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
