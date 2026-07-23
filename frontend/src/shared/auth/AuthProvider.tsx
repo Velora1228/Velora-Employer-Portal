@@ -64,6 +64,8 @@ function mapMe(raw: MeResponseRaw): SessionUser {
     isSuperAdmin: raw.is_super_admin,
     mfaEnabled: raw.mfa_enabled,
     permissions: raw.permissions,
+    employeeId: raw.employee_id ?? null,
+    employeeExternalId: raw.employee_external_id ?? null,
   };
 }
 

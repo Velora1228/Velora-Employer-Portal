@@ -81,3 +81,9 @@ class MeResponse(BaseModel):
     is_super_admin: bool
     mfa_enabled: bool
     permissions: List[str]
+    # Employee self-service identity: populated only when the login is linked to
+    # an employee record (role == employee). ``employee_external_id`` is the real
+    # roster handle (e.g. "NW-0001") — the employee domain carries no personal
+    # name, so this is the honest identity to surface, never a fabricated one.
+    employee_id: Optional[uuid.UUID] = None
+    employee_external_id: Optional[str] = None

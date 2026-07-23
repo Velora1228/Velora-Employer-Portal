@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from App.Api.Deps import Caller, get_refresh_cookie, require
 from App.Core.config import settings
-from App.Db.models import User
+from App.Db.models import Employee, User
 from App.Schemas.auth import (
     ChangePasswordRequest,
     ForcedResetRequest,
@@ -160,6 +160,14 @@ def me(caller: Caller = Depends(require())):
     user = caller.db.execute(
         select(User).where(User.id == caller.principal.user_id)
     ).scalar_one()
+    # Resolve the roster handle when this login is linked to an employee. The
+    # employee row is in the caller's own tenant, so this read passes RLS (the
+    # tenant GUC is already set on this session). Missing/unlinked -> None.
+    employee_external_id = None
+    if user.employee_id is not None:
+        employee_external_id = caller.db.execute(
+            select(Employee.employee_external_id).where(Employee.id == user.employee_id)
+        ).scalar_one_or_none()
     return MeResponse(
         id=user.id,
         email=user.email,
@@ -168,4 +176,6 @@ def me(caller: Caller = Depends(require())):
         is_super_admin=caller.principal.is_super_admin,
         mfa_enabled=user.mfa_enabled,
         permissions=sorted(caller.principal.perms),
+        employee_id=user.employee_id,
+        employee_external_id=employee_external_id,
     )
