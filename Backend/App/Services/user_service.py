@@ -65,6 +65,47 @@ def _revoke_sessions(db: Session, user_id: uuid.UUID) -> None:
         row.revoked_at = _now()
 
 
+def _guard_self_deactivation(principal: Principal, target: User) -> None:
+    """A user may not deactivate their own account (footgun / lockout)."""
+    if target.id == principal.user_id:
+        raise ValidationError("You cannot deactivate your own account.")
+
+
+def _guard_super_admin_floor(
+    db: Session,
+    target: User,
+    *,
+    deactivating: bool,
+    new_role: Optional[UserRole],
+) -> None:
+    """Refuse to remove the LAST active super_admin — via deactivation or via
+    demotion to a tenant role — since that leaves the platform with zero super
+    admins and is UI-irrecoverable.
+
+    Correctness under concurrency: the active-super set is read FOR UPDATE, so
+    two concurrent deactivations/demotions serialize rather than both observing a
+    stale count and dropping the floor to zero. (Business rule lives in the
+    service, matching the codebase convention; a DB trigger would be a heavier,
+    divergent alternative — deferred unless real concurrency demands it.)
+    """
+    currently_active_super = target.role == UserRole.SUPER_ADMIN and target.is_active
+    if not currently_active_super:
+        return
+    removes_super = deactivating or (new_role is not None and new_role != UserRole.SUPER_ADMIN)
+    if not removes_super:
+        return
+    active_super_ids = set(db.execute(
+        select(User.id)
+        .where(User.role == UserRole.SUPER_ADMIN, User.is_active.is_(True))
+        .with_for_update()
+    ).scalars().all())
+    active_super_ids.discard(target.id)
+    if not active_super_ids:
+        raise ValidationError(
+            "Cannot deactivate or demote the last active super administrator."
+        )
+
+
 def create_user(
     db: Session,
     principal: Principal,
@@ -129,6 +170,10 @@ def update_user(
     is_active: Optional[bool] = None,
 ) -> User:
     user = get_user(db, user_id)
+    # Safety invariants (checked against current state, before mutating):
+    if is_active is False:
+        _guard_self_deactivation(principal, user)
+    _guard_super_admin_floor(db, user, deactivating=(is_active is False), new_role=role)
     if role is not None and role != user.role:
         if role == UserRole.SUPER_ADMIN and not principal.is_super_admin:
             raise PermissionDenied("only a super_admin may grant super_admin")
@@ -163,6 +208,8 @@ def admin_reset_password(db: Session, principal: Principal, user_id: uuid.UUID) 
 
 def deactivate_user(db: Session, principal: Principal, user_id: uuid.UUID) -> None:
     user = get_user(db, user_id)
+    _guard_self_deactivation(principal, user)
+    _guard_super_admin_floor(db, user, deactivating=True, new_role=None)
     user.is_active = False
     user.token_version = (user.token_version or 0) + 1
     _revoke_sessions(db, user.id)
