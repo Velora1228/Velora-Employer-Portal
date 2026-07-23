@@ -7,3 +7,4 @@
    ========================================================================== */
 
 export { ModelRegistry } from "./components/ModelRegistry";
+export { MlSummary } from "./MlSummary";

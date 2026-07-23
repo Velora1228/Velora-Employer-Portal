@@ -7,3 +7,4 @@
    ========================================================================== */
 
 export { UsersList } from "./components/UsersList";
+export { UsersSummary } from "./UsersSummary";

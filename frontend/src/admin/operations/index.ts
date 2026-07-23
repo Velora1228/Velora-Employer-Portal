@@ -8,3 +8,4 @@
    ========================================================================== */
 
 export { OperationsStatus } from "./components/OperationsStatus";
+export { OperationsSummary } from "./OperationsSummary";

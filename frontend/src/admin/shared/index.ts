@@ -24,6 +24,10 @@ export { RequireSuperAdmin } from "./components/RequireSuperAdmin";
 // Presentational page header shared by structurally-identical in-shell pages
 export { PageHeader } from "./components/PageHeader";
 
+// Presentational KPI tile for the overview dashboard (module summaries fill it)
+export { SummaryTile } from "./components/SummaryTile";
+export type { SummaryTone } from "./components/SummaryTile";
+
 // Information architecture (single source of truth for sidebar + home quick-nav)
 export { ADMIN_NAV } from "./nav";
 export type { AdminNavItem } from "./nav";
