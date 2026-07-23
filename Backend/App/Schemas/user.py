@@ -22,6 +22,19 @@ class UserUpdateRequest(BaseModel):
     is_active: Optional[bool] = None
 
 
+class RoleInfo(BaseModel):
+    """One entry of the role catalog served by GET /users/roles — the long-term
+    contract for admin clients (display + assignability), derived entirely from
+    the canonical App.Core.roles registry."""
+
+    value: UserRole
+    label: str
+    description: str
+    scope: str                       # "tenant" | "platform"
+    assignable: bool                 # may the current actor assign this role
+    restriction: Optional[str] = None  # human reason when not assignable
+
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
