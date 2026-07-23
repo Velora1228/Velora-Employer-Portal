@@ -1,18 +1,33 @@
 """Test fixtures for the M1 data layer.
 
 These tests exercise real PostgreSQL behavior (RLS, triggers) and therefore need
-a live, throwaway Postgres database. Point VELORA_DATABASE_URL /
-VELORA_MIGRATE_DATABASE_URL at a disposable DB. If no DB is reachable the whole
-suite is skipped rather than failing, so `pytest` is safe to run anywhere.
+a live, throwaway Postgres database — and they TRUNCATE it between every test.
+To make that safe by default, the suite runs against dedicated *test* database
+URLs and refuses to run against anything that isn't obviously disposable.
+
+DB selection (highest precedence first):
+    1. VELORA_TEST_DATABASE_URL / VELORA_TEST_MIGRATE_DATABASE_URL   (preferred)
+    2. VELORA_DATABASE_URL / VELORA_MIGRATE_DATABASE_URL             (fallback)
+The resolved target's database name must contain "test" (e.g. ``velora_test``),
+otherwise the session aborts before any table is truncated (see
+``pytest_configure`` below). Set VELORA_ALLOW_DESTRUCTIVE_TESTS=1 only to
+deliberately override that guard (e.g. an ephemeral CI database whose name does
+not contain "test").
+
+If no DB is reachable the whole suite is skipped rather than failing, so
+`pytest` is safe to run anywhere.
 
 Setup:
     psql -f Infra/provision_roles.sql          # once, as superuser
-    export VELORA_DATABASE_URL=...             # velora_app role
-    export VELORA_MIGRATE_DATABASE_URL=...     # velora_migrate role
+    createdb velora_test                        # a disposable database
+    # then, in .env (see .env.example):
+    #   VELORA_TEST_DATABASE_URL=...velora_test          # velora_app role
+    #   VELORA_TEST_MIGRATE_DATABASE_URL=...velora_test  # velora_migrate role
     pytest
 """
 import contextlib
 import os
+import re
 import sys
 import uuid
 
@@ -21,10 +36,60 @@ from sqlalchemy import create_engine, text
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+# Prefer the dedicated test DB URLs BEFORE settings is instantiated, so that both
+# the test-owned engines here AND the application's own session engine (used by
+# the TestClient) resolve to the disposable test database — never the dev DB.
+for _base in ("DATABASE_URL", "MIGRATE_DATABASE_URL"):
+    _test_val = os.environ.get("VELORA_TEST_" + _base)
+    if _test_val:
+        os.environ["VELORA_" + _base] = _test_val
+
 from App.Core.config import settings  # noqa: E402
 
 # Tables truncated between tests (children first is unnecessary with CASCADE).
 _RESET_TABLES = "companies"
+
+
+def _database_name(url: str) -> str:
+    """The database name from a SQLAlchemy URL: the path after the last '/',
+    minus any query string."""
+    tail = url.rsplit("/", 1)[-1] if url else ""
+    return tail.split("?", 1)[0]
+
+
+def _is_disposable(url: str) -> bool:
+    """A target is treated as disposable iff its database name contains 'test'
+    (case-insensitive), e.g. ``velora_test``."""
+    return bool(re.search("test", _database_name(url), re.IGNORECASE))
+
+
+def pytest_configure(config):
+    """Fail fast BEFORE any fixture runs if the suite is pointed at a database
+    that is not obviously disposable.
+
+    The autouse ``_clean`` fixture TRUNCATEs the target between every test, so
+    running against the dev/prod database would silently and irreversibly
+    destroy its data. This hook runs at configure time — before collection, and
+    before any engine is created or any table is truncated — so a misconfigured
+    run aborts with a clear message instead of wiping data. Bypass only with an
+    explicit VELORA_ALLOW_DESTRUCTIVE_TESTS opt-in."""
+    if os.environ.get("VELORA_ALLOW_DESTRUCTIVE_TESTS", "").lower() in (
+        "1", "true", "yes",
+    ):
+        return
+    for label, url in (
+        ("VELORA_MIGRATE_DATABASE_URL", settings.migrate_database_url),
+        ("VELORA_DATABASE_URL", settings.database_url),
+    ):
+        if not _is_disposable(url):
+            raise pytest.UsageError(
+                "Refusing to run the destructive test suite: %s points at "
+                "database %r, which does not look disposable (its name must "
+                "contain 'test', e.g. 'velora_test'). Point "
+                "VELORA_TEST_DATABASE_URL / VELORA_TEST_MIGRATE_DATABASE_URL at "
+                "a disposable database, or set VELORA_ALLOW_DESTRUCTIVE_TESTS=1 "
+                "to override." % (label, _database_name(url))
+            )
 
 
 def _label_def_json():
