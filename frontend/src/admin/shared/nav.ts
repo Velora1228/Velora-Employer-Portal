@@ -52,8 +52,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     label: "ML Platform",
     href: "/admin/ml",
     icon: BrainCircuit,
-    reserved: true,
-    hint: "Model registry, performance, and promotion.",
   },
   {
     id: "compliance",
