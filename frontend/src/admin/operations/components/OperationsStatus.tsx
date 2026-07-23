@@ -1,7 +1,9 @@
 "use client";
 
 import { CheckCircle2, AlertTriangle, ShieldAlert, HelpCircle } from "lucide-react";
-import { useAlerts, useLabelCoverage, type OutcomeAlert, type LabelCoverage } from "../api";
+import { humanizeKey } from "@/admin/shared";
+import { useAlerts, useLabelCoverage, type LabelCoverage } from "../api";
+import { platformAttention } from "../status";
 import s from "./OperationsStatus.module.css";
 
 type Tone = "positive" | "caution" | "critical" | "info" | "neutral";
@@ -15,21 +17,6 @@ const sev = (x: string) => SEV[x] ?? { label: x, tone: "neutral" as Tone, rank: 
 
 function fmtDate(iso: string | null | undefined): string {
   return iso ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
-}
-
-/* The answer to "does the platform need attention right now?" — derived from
-   the monitoring alerts (worst severity drives the tone). */
-function verdict(alerts: OutcomeAlert[]): { tone: Tone; title: string; sub: string; icon: typeof CheckCircle2 } {
-  if (alerts.length === 0) {
-    return { tone: "positive", title: "No attention needed", sub: "All monitoring checks are clear.", icon: CheckCircle2 };
-  }
-  const crit = alerts.filter((a) => sev(a.severity).tone === "critical").length;
-  const warn = alerts.filter((a) => sev(a.severity).tone === "caution").length;
-  const n = alerts.length;
-  if (crit > 0) {
-    return { tone: "critical", title: `${n} alert${n > 1 ? "s" : ""} need attention`, sub: `${crit} critical.`, icon: ShieldAlert };
-  }
-  return { tone: "caution", title: `${n} alert${n > 1 ? "s" : ""} to review`, sub: warn ? `${warn} warning${warn > 1 ? "s" : ""}.` : "", icon: AlertTriangle };
 }
 
 function Tile({ label, value, tone, hint }: { label: string; value: string; tone?: Tone; hint?: string }) {
@@ -66,8 +53,8 @@ export function OperationsStatus() {
   }
 
   const list = alerts.data ?? [];
-  const v = verdict(list);
-  const Icon = v.icon;
+  const att = platformAttention(list);
+  const Icon = att.tone === "positive" ? CheckCircle2 : att.tone === "critical" ? ShieldAlert : AlertTriangle;
   const cov: LabelCoverage | undefined = coverage.data;
   const covUnavailable = coverage.isError;
   const lastEvaluated = [list[0]?.as_of, cov?.as_of].filter(Boolean).sort().reverse()[0] ?? null;
@@ -75,18 +62,18 @@ export function OperationsStatus() {
   return (
     <>
       {/* Verdict — the answer to the operator's one question */}
-      <div className={s.hero} data-tone={v.tone} role="status">
+      <div className={s.hero} data-tone={att.tone} role="status">
         <Icon aria-hidden className={s.heroIcon} />
         <div>
-          <p className={s.heroTitle}>{v.title}</p>
-          {v.sub && <p className={s.heroSub}>{v.sub}</p>}
+          <p className={s.heroTitle}>{att.headline}</p>
+          {att.detail && <p className={s.heroSub}>{att.detail}</p>}
         </div>
       </div>
 
       {/* Concise health indicators */}
       <div className={s.tiles}>
-        <Tile label="Monitoring" value={list.length === 0 ? "Clear" : "Needs attention"} tone={v.tone} />
-        <Tile label="Open alerts" value={String(list.length)} tone={list.length ? v.tone : "positive"} />
+        <Tile label="Monitoring" value={att.headline} tone={att.tone} />
+        <Tile label="Open alerts" value={String(list.length)} tone={list.length ? att.tone : "positive"} />
         <Tile
           label="Label pipeline"
           value={covUnavailable ? "Unavailable" : coverage.isLoading ? "…" : cov && cov.trainable > 0 ? "Producing" : "No labels yet"}
@@ -112,10 +99,10 @@ export function OperationsStatus() {
                 <li key={a.id} className={s.alertRow}>
                   <span className={s.badge} data-tone={m.tone}>{m.label}</span>
                   <span className={s.alertMain}>
-                    <span className={s.alertType}>{a.alert_type}</span>
+                    <span className={s.alertType}>{humanizeKey(a.alert_type)}</span>
                     {a.metric && (
                       <span className={s.alertMetric}>
-                        {a.metric}{a.value != null ? ` = ${a.value}` : ""}{a.threshold != null ? ` (threshold ${a.threshold})` : ""}
+                        {humanizeKey(a.metric)}{a.value != null ? ` = ${a.value}` : ""}{a.threshold != null ? ` (threshold ${a.threshold})` : ""}
                       </span>
                     )}
                   </span>

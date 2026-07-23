@@ -39,6 +39,12 @@ export function UsersList() {
   // Roles this actor may assign within a tenant (super-boundary excluded here).
   const assignableTenantRoles = (roles.data ?? []).filter((r) => r.assignable && r.scope === "tenant");
   const canChangeRoles = assignableTenantRoles.length > 0;
+  // The role COLUMN uses the same canonical labels as the picker — both come
+  // from the /users/roles catalog (derived from the backend RoleDefinition),
+  // so wording is identical everywhere. Falls back to the raw value only while
+  // the catalog is loading.
+  const roleLabel = (value: string) =>
+    (roles.data ?? []).find((r) => r.value === value)?.label ?? value.replace(/_/g, " ");
 
   const toggle = (id: string, active: boolean) => {
     setConfirming(null);
@@ -93,7 +99,7 @@ export function UsersList() {
           return (
             <tr key={u.id} className={s.row}>
               <td className={s.td}>{u.email}</td>
-              <td className={`${s.td} ${s.role}`}>{u.role.replace(/_/g, " ")}</td>
+              <td className={`${s.td} ${s.role}`}>{roleLabel(u.role)}</td>
               <td className={s.td}>
                 <span className={s.status} data-active={u.is_active}>
                   {u.is_active ? "Active" : "Inactive"}
