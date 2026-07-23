@@ -41,6 +41,10 @@ jobs:
       # DB name contains "test". Points at the disposable velora_test only.
       VELORA_TEST_DATABASE_URL: postgresql+psycopg2://velora_app:velora_app@localhost:5432/velora_test
       VELORA_TEST_MIGRATE_DATABASE_URL: postgresql+psycopg2://velora_migrate:velora_migrate@localhost:5432/velora_test
+      # The auth tests round-trip the refresh cookie through the TestClient over
+      # plain HTTP; a Secure cookie (the production default) would be dropped.
+      # Mirrors the local dev .env setting.
+      VELORA_REFRESH_COOKIE_SECURE: "false"
     steps:
       - uses: actions/checkout@v4
 
